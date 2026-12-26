@@ -72,13 +72,13 @@ function followMascot(root, section) {
         root.style.setProperty('--bubble-left', Math.max(8 - x, Math.min(width() - 8 - bubble - x, (walker.offsetWidth - bubble) / 2)) + 'px');
         root.toggleAttribute('data-bubble-right', x + walker.offsetWidth / 2 < width() / 2);
     }
-    /* A stroll is slower: he walks with a hand on his chin. */
-    function walkTo(target, then, stroll = false) {
+    /* A stroll is slower, and its name says how he walks: thinking, calm, with the extinguisher or about to greet. */
+    function walkTo(target, then, stroll = '') {
         const distance = Math.abs(target - x);
         act();
         if (calm.matches || distance < 6) { place(target); root.removeAttribute('data-walking'); then(); return; }
         root.dataset.facing = target < x ? 'left' : 'right';
-        root.setAttribute('data-walking', stroll ? 'thinking' : '');
+        root.setAttribute('data-walking', stroll);
         const small = innerWidth < 700;
         const seconds = distance / (stroll ? Math.max(small ? 30 : 42, distance / 11) : Math.min(125, Math.max(60, distance / 5)));
         // a short time to turn before the first step
@@ -87,15 +87,17 @@ function followMascot(root, section) {
             after(seconds, () => { root.removeAttribute('data-walking'); delete root.dataset.facing; after(0.45, then); });
         });
     }
-    /* Comes in slowly from the side, thinking. He stops, finds his idea and smiles. */
+    /* Comes in slowly from the side, never twice in a row the same way: thinking with a hand on his chin,
+       hands behind his back, with a small extinguisher that he shows on arriving, or with a wave. */
+    const ways = { thinking: [['think', 1.3], ['smile', 1.5]], calm: [['smile', 1.6]], ext: [['ext', 3.4], ['smile', 1.2]], hello: [['wave', 1.7], ['smile', 0.9]] };
+    let lastWay = '';
     function enter(target, then) {
         if (calm.matches) { place(target); then(); return; }
         away = true;
         if (x < width() && x > -walker.offsetWidth) place(door());
-        walkTo(target, () => {
-            act('think');
-            after(1.3, () => { act('smile'); after(1.5, () => { act(); away = false; then(); }); });
-        }, true);
+        const open = Object.keys(ways).filter((name) => name !== lastWay), way = lastWay = open[Math.floor(Math.random() * open.length)];
+        const play = ([step, ...rest]) => { if (!step) { act(); away = false; then(); return; } act(step[0]); after(step[1], () => play(rest)); };
+        walkTo(target, () => play(ways[way]), way);
     }
     function leaveAndReturn(target, then) {
         root.setAttribute('data-quiet', '');
@@ -254,7 +256,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=ace91b4139').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=348e31615a').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -335,7 +337,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=ace91b4139').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=348e31615a').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -485,7 +487,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=ace91b4139'));
+                ({ startScene } = await import('./scene3d.js?v=348e31615a'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';

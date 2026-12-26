@@ -4,13 +4,43 @@
 
 const numberFormat = (digits) => new Intl.NumberFormat(document.documentElement.lang === 'ar' ? 'ar-u-nu-latn' : document.documentElement.lang,
     { maximumFractionDigits: digits, minimumFractionDigits: 0 });
-const show = (value, digits = 2) => numberFormat(digits).format(value);
+const raised = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const show = (value, digits = 2) => {
+    if (digits === 'power') {                     // 1.2 × 10⁻³
+        if (value >= 0.1) return numberFormat(2).format(value);
+        const [mantissa, power] = value.toExponential(1).split('e');
+        return numberFormat(1).format(Number(mantissa)) + ' × 10' + [...String(Number(power))].map((sign) => raised[sign]).join('');
+    }
+    if (digits === 'round') return new Intl.NumberFormat(numberFormat(0).resolvedOptions().locale, { maximumSignificantDigits: 3 }).format(value);
+    return numberFormat(digits).format(value);
+};
 
 /* Hazen-Williams loss in bar per metre: Q in L/min, d in mm. */
 const friction = (q, c, d) => 6.05e5 * q ** 1.85 / (c ** 1.85 * d ** 4.87);
 const velocity = (q, d) => (q / 60000) / (Math.PI * (d / 1000) ** 2 / 4);
 
+/* Safety integrity level for a risk reduction factor, low demand mode (IEC 61508). */
+const level = (rrf, words) => rrf <= 1 ? words.none : rrf <= 10 ? words.below : rrf > 1e5 ? words.beyond : 'SIL ' + Math.min(4, Math.ceil(Math.log10(rrf) - 1e-9) - 1);
+
 const compute = {
+    npsh({ patm, temp, hs, hf, npshr }) {
+        if (!(temp >= 1 && temp <= 100)) return null;
+        // fresh water: Antoine vapour pressure (mmHg to bar), Kell density
+        const pv = 10 ** (8.07131 - 1730.63 / (233.426 + temp)) * 0.00133322;
+        const rho = 1000 * (1 - (temp + 288.9414) / (508929.2 * (temp + 68.12963)) * (temp - 3.9863) ** 2);
+        const npsha = (patm - pv) * 1e5 / (rho * 9.80665) + hs - hf;
+        return { pv, npsha, margin: npsha - npshr };
+    },
+    lopa({ fi, ipl, ft }, form) {
+        const rrf = fi * ipl / ft;
+        return { rrf, pfd: Math.min(1, 1 / rrf), sil: level(rrf, JSON.parse(form.dataset.words)) };
+    },
+    sil({ lambda, ti, beta }, form) {
+        if (beta > 100) return null;
+        const x = lambda * 1e-6 * ti * 730, b = beta / 100, kind = form.elements.arch.value;   // 730 h in a month
+        const pfd = kind === '1oo1' ? x / 2 : ((1 - b) * x) ** 2 / (kind === '1oo2' ? 3 : 1) + b * x / 2;
+        return pfd < 1 ? { pfd, rrf: 1 / pfd, sil: level(1 / pfd, JSON.parse(form.dataset.words)) } : null;
+    },
     hw({ q, d, c, len, eq, dz }) {
         const j = friction(q, c, d), pf = j * (len + eq), ps = 0.0981 * dz;
         return { v: velocity(q, d), j: j * 100, pf, ps, pt: pf + ps };
@@ -43,7 +73,7 @@ const compute = {
         return { s, qty, n, held: n * each };
     }
 };
-const digits = { v: 2, j: 3, pf: 2, ps: 2, pt: 2, dmin: 1, qs: 0, qt: 0, qh: 1, vol: 0, s: 4, qty: 1, n: 0, held: 1 };
+const digits = { pv: 4, npsha: 2, margin: 2, pfd: 'power', rrf: 'round', v: 2, j: 3, pf: 2, ps: 2, pt: 2, dmin: 1, qs: 0, qt: 0, qh: 1, vol: 0, s: 4, qty: 1, n: 0, held: 1 };
 
 for (const form of document.querySelectorAll('[data-calc]')) {
     const id = form.dataset.calc;
@@ -62,7 +92,7 @@ for (const form of document.querySelectorAll('[data-calc]')) {
             field.toggleAttribute('aria-invalid', used && field.value !== '' && !valid);
         }
         // a zero where the formula divides by it is as empty as no value
-        if (['q', 'd', 'c', 'vmax', 'area', 'dens', 'time', 'vol', 'alt', 'conc'].some((name) => name in values && !(values[name] > 0))) complete = false;
+        if (['q', 'd', 'c', 'vmax', 'area', 'dens', 'time', 'vol', 'alt', 'conc', 'patm', 'fi', 'ipl', 'ft', 'lambda', 'ti'].some((name) => name in values && !(values[name] > 0))) complete = false;
         const result = complete ? compute[id](values, form) : null;
         for (const out of form.querySelectorAll('[data-out]')) {
             const value = result ? result[out.dataset.out] : null;
@@ -78,7 +108,7 @@ for (const form of document.querySelectorAll('[data-calc]')) {
         } else if (field.tagName === 'INPUT') {
             // a value typed by hand is no longer the one of the list
             for (const list of form.querySelectorAll('select')) {
-                if (list.name !== 'agent' && list.name !== 'series' && Object.keys(JSON.parse(list.selectedOptions[0].dataset.set || '{}')).includes(field.name)) list.value = '';
+                if (!['agent', 'series', 'arch'].includes(list.name) && Object.keys(JSON.parse(list.selectedOptions[0].dataset.set || '{}')).includes(field.name)) list.value = '';
             }
             if ((field.name === 'td' || field.name === 'th') && form.elements.td.value > 0 && form.elements.th.value > 0) {
                 form.elements.area.value = Math.round(Math.PI * form.elements.td.value * form.elements.th.value * 10) / 10;

@@ -275,6 +275,9 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .service-card p, .info-grid article p { font-size: .95rem; }
 .service-card ul { margin-block: 0 6px; font-size: .91rem; }
 .info-grid article h3 { margin-bottom: 12px; }
+.field-grid article { border-top: 3px solid var(--accent); }
+.field-grid ul { margin-top: 12px; font-size: .92rem; }
+.field-grid + .actions { margin-top: 24px; }
 .card-link { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 10px; color: var(--accent); font-weight: 800; }
 .service-icon { display: block; position: relative; width: 30px; height: 30px; color: var(--graphic); margin: 0 0 6px 2px; }
 .service-icon::before, .service-icon::after { content: ""; position: absolute; border: 1.5px solid currentColor; }
@@ -708,6 +711,12 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .contact-bar { position: fixed; z-index: 10; inset-inline: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 4px 28px; height: calc(var(--contact-bar) + env(safe-area-inset-bottom)); padding: 0 14px env(safe-area-inset-bottom); border-top: 1px solid var(--line); color: var(--text); background: linear-gradient(var(--header-surface), var(--header-surface)), var(--bg); font-size: .92rem; }
 .contact-bar a { display: flex; align-items: center; min-height: 36px; font-weight: 700; color: var(--accent); white-space: nowrap; }
 .contact-bar a { gap: 7px; }
+/* The way to the calculators blinks slowly, under one flash a second, and stays still for those who ask for less motion. */
+.contact-bar .calc-go { min-height: 30px; padding: 2px 14px; border-radius: 999px; color: var(--accent-ink); background: var(--action-fill); animation: calc-blink 1.8s ease-in-out infinite; }
+.contact-bar .calc-go small { font-size: .86em; font-weight: 600; }
+.contact-bar .calc-go:hover, .contact-bar .calc-go:focus-visible { animation: none; background: var(--action-hover); }
+@keyframes calc-blink { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--action-fill) 70%, transparent); filter: none; } 50% { box-shadow: 0 0 0 7px transparent; filter: brightness(1.25) saturate(1.2); } }
+@media (prefers-reduced-motion: reduce) { .contact-bar .calc-go { animation: none; } }
 .contact-bar svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 body { padding-bottom: var(--dock); }
 .mascot { position: fixed; z-index: 9; left: 0; right: 0; bottom: var(--dock); height: 0; pointer-events: none; overflow-x: clip; }
