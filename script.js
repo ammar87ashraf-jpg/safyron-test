@@ -56,8 +56,8 @@ function followMascot(root, section) {
         x = target;
         walker.style.transition = seconds ? `transform ${seconds}s ${pace}` : 'none';
         walker.style.transform = `translateX(${x}px)`;
-        // the bubble opens on the side where there is room for it
-        root.toggleAttribute('data-bubble-right', x + walker.offsetWidth + 320 < width());
+        // the bubble opens on the side where there is more room, whatever the width of the screen
+        root.toggleAttribute('data-bubble-right', x + walker.offsetWidth / 2 < width() / 2);
     }
     /* A stroll is slower: he walks with a hand on his chin. */
     function walkTo(target, then, stroll = false) {
