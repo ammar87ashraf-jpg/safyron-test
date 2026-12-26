@@ -352,7 +352,11 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .company-links a:hover, .site-footer a:hover { color: var(--accent); }
 
 .site-footer { background: var(--panel); border-top: 1px solid var(--line); }
-@media print { .contact-bar, .news-bar { display: none; } }
+@media print { .contact-bar, .news-bar, .calc-cta { display: none; } }
+/* Always in view above the news: opens the calculators of the Tools page. */
+.calc-cta { position: fixed; z-index: 10; inset-inline-start: 10px; bottom: calc(var(--dock) + 10px); display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 13px 6px 10px; border: 1px solid var(--accent); border-radius: 999px; color: var(--text); background: color-mix(in srgb, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); box-shadow: 0 4px 14px var(--shadow); font-weight: 800; font-size: .84rem; text-decoration: none; }
+.calc-cta:hover { background: var(--raised); }
+.calc-cta svg { width: 20px; height: 20px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Preliminary calculators of the Tools page, and their printed report. */
 .calc-warning { padding: 12px 16px; border: 1px solid var(--line); border-inline-start: 5px solid var(--accent); border-radius: 8px; background: var(--panel); color: var(--text); font-weight: 700; max-width: 80ch; }
 .calc-warning + .section-intro { margin-top: 16px; }
