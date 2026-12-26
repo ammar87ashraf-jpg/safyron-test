@@ -246,7 +246,10 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .layer-studies a:hover { border-color: var(--tone); }
 .layers-centre { margin-top: 22px; color: var(--muted); font-weight: 700; }
 .layers:has(.layer[data-layer="0"]:hover) .layer-ring[data-layer="0"], .layers:has(.layer[data-layer="1"]:hover) .layer-ring[data-layer="1"], .layers:has(.layer[data-layer="2"]:hover) .layer-ring[data-layer="2"] { fill: color-mix(in srgb, var(--tone) 42%, var(--bg)); }
-.layer:hover { background: var(--raised); }
+.layer:hover, .layer:target { background: var(--raised); }
+.layer:target { border-color: var(--tone); }
+.layers-shield text { pointer-events: none; }
+.layers-shield a:hover .layer-ring, .layers-shield a:focus-visible .layer-ring { fill: color-mix(in srgb, var(--tone) 42%, var(--bg)); }
 @media (max-width: 760px) {
     .layers-grid { grid-template-columns: 1fr; }
     .layers-shield { max-width: 250px; margin-inline: auto; }
