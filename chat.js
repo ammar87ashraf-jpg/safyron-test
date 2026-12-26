@@ -1,6 +1,7 @@
 /* The chat window of the expert: answers from a prepared list (site/chat.js), then the
    form or a meeting for anything more involved. Loaded when a visitor opens it.
-   Nothing typed here leaves the page, except the meeting request once it is confirmed. */
+   Nothing typed here leaves the page, except a confirmed meeting request and the
+   questions passed on to a specialist (relay/worker.js), which the visitor is told about. */
 
 const LOCALES = { fr: 'fr-FR', en: 'en-GB', ar: 'ar-u-nu-latn' };
 /* one spelling for the letters that people write in several ways */
@@ -13,9 +14,9 @@ function arabicStem(word) {
     return word.length > 4 ? word.replace(/(?:كم|ها|ات|ين|ون|ه)$/, '') : word;
 }
 const EMPTY = Object.fromEntries(Object.entries({
-    fr: 'a ai au aux avec avez avoir c ce ces cet cette comment d dans de des du elle en est et etes etre faire fait faites faut il ils j je l la le les leur ma mais me mes moi mon n ne nos notre nous on ou par pas peut peux plus pour pouvez puis qu quand que quel quelle quelles quels qui quoi s sa sans se ses si son sont sur ta te tes tu un une vos votre vous y',
-    en: 'a about am an and any are as at be been by can could do does for from has have how i if in into is it its me my of on or our please should so some than that the their them then there they this mean meaning to us was we what when which will with would you your',
-    ar: 'في من على الى عن ما ماذا ماهو ماهي هو هي هل كيف كم لي لنا لكم لديكم لدي عندي هذا هذه ذلك التي الذي ان او ثم مع بين اريد يمكن يمكنكم انا نحن انتم كل قد لا نعم اي و لماذا يجب'
+    fr: 'a ai au aux avec avez avoir c ce ces cet cette comment d dans de des du elle en est et etes etre faire fait faites faut il ils j je l la le les leur ma mais me mes moi mon n ne nos notre nous on ou par pas peut peux plus pour pouvez puis qu quand que quel quelle quelles quels qui quoi s sa sans se ses si son sont sur ta te tes tu un une vos votre vous y cest cet ca jai besoin veux voudrais dois doit aider svp stp trop bien',
+    en: 'a about am an and any are as at be been by can could do does for from has have how i if in into is it its me my of on or our please should so some than that the their them then there they this mean meaning to us was we what when which will with would you your need want help please im i’m come too',
+    ar: 'في من على الى عن ما ماذا ماهو ماهي هو هي هل كيف كم لي لنا لكم لديكم لدي عندي هذا هذه ذلك التي الذي ان او ثم بين اريد يمكن يمكنكم انا نحن انتم كل قد لا نعم اي و لماذا يجب'
 }).map(([lang, list]) => [lang, new Set(list.split(' ').map(plain))]));
 const words = (text, lang) => plain(text).toLowerCase().replace(/\boù|\sou\s*\??$/g, ' endroit').replace(/(\d)(mm|kw|bar|min)\b/g, '$1 $2').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/p&id/g, 'pid').split(/[^a-z0-9ء-ي]+/)
     .filter((word) => word && !EMPTY[lang].has(word)).map((word) => lang === 'ar' && /[ء-ي]/.test(word) ? arabicStem(word) : word.length > 3 ? word.replace(/(?:es|s|x|e)$/, '') : word);
@@ -137,7 +138,7 @@ export async function startChat(panel, mascot) {
         const message = make('div', { class: 'chat-message from-' + from }, ...content);
         log.append(message);
         // a long answer is read from its first line
-        log.scrollTo({ top: from === 'expert' ? message.offsetTop - 14 : log.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        log.scrollTo({ top: from.startsWith('expert') ? message.offsetTop - 14 : log.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         return message;
     }
     const text = (value) => make('p', {}, value);
@@ -149,26 +150,93 @@ export async function startChat(panel, mascot) {
     }
     const contact = () => make('div', { class: 'chat-choices' }, choice(t.meetLong, () => showMeeting(), true), choice(t.form, openForm));
 
+    /* several questions in one message: one short answer for each */
+    function answerAll(question) {
+        const parts = (question.match(/[^?؟]+[?؟]/g) || []).map((part) => part.trim()).slice(0, 4);
+        const found = parts.map((part) => search(part)[0]?.entry).filter((entry, i, all) => entry && entry.kind !== 'exact' && all.indexOf(entry) === i);
+        if (parts.length < 2 || found.length < 2) return false;
+        say('expert', ...found.flatMap((entry) => [make('p', {}, make('strong', {}, entry.question || links[entry.page]?.textContent || '')), text(entry.answer)]), found.length < parts.length && text(t.complex), contact());
+        return true;
+    }
+
     function answer(question) {
         const urgency = new RegExp(t.urgent, 'i').test(question) && entries.find((entry) => entry.kind === 'emergency');
         const hits = urgency ? [{ entry: urgency, score: 1 }] : search(question), best = hits[0], sure = Boolean(best);
         const long = question.length > 220 || (question.match(/\?/g) || []).length > 1;
         const urgent = sure && best.entry.kind === 'emergency';
-        if (!sure) say('expert', text(long ? t.complex : t.unknown), contact());
+        if (!urgent && answerAll(question)) { /* answered */ }
+        else if (meeting.relay && !urgent && (!sure || best.entry.kind === 'human')) callSpecialist(question);
+        else if (!sure) say('expert', text(long ? t.complex : t.unknown), contact());
         else {
             const { entry } = best;
             const near = hits.slice(1).filter((hit) => hit.entry.question && hit.score > best.score * 0.45).slice(0, 2).map((hit) => hit.entry);
             const page = !urgent && !['hello', 'thanks', 'about', 'contact'].includes(entry.page) && link(entry.page, t.more);
             say('expert', text(entry.answer), page && make('p', {}, page), long && !urgent && text(t.complex),
-                !urgent && (long || entry.kind === 'complex') && contact(),
+                !urgent && (long || ['complex', 'human'].includes(entry.kind)) && contact(),
+                meeting.relay && !urgent && !long && !['exact', 'complex'].includes(entry.kind) && make('p', {}, make('button', { type: 'button', class: 'chat-escalate', onclick: (event) => { event.currentTarget.remove(); callSpecialist(question); } }, t.escalate)),
                 !urgent && !long && near.length > 0 && make('div', { class: 'chat-related' }, make('p', {}, t.related), ...near.map((other) => choice(other.question, () => ask(other.question)))));
         }
         mascot.dispatchEvent(new CustomEvent('expert', { detail: 'answer' }));
     }
+    /* A question without a sure answer goes to a specialist through the relay; the answer
+       is shown here. Once the specialist has written, the conversation stays with them. */
+    const remember = (value) => { try { sessionStorage.setItem('specialist', JSON.stringify(value)); } catch { /* private mode */ } };
+    let talk = null, timer;
+    try { talk = JSON.parse(sessionStorage.getItem('specialist')); } catch { /* private mode */ }
+    const typingDots = () => make('span', { class: 'chat-typing', 'aria-hidden': 'true' }, make('i'), make('i'), make('i'));
+    const answered = () => talk?.answered && Date.now() - talk.last < 20 * 60e3;
+    async function callSpecialist(question) {
+        const following = answered(), notice = following ? null : say('expert', text(t.calling), typingDots());
+        const dots = notice?.querySelector('.chat-typing');
+        if (meeting.relay === 'test') {
+            setTimeout(() => { dots?.remove(); say('expert', text(t.callingTest), contact()); }, 2500);
+            return;
+        }
+        talk ||= { id: crypto.randomUUID(), after: 0 };
+        try {
+            const reply = await fetch(meeting.relay + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: talk.id, lang, question }) });
+            if (!reply.ok) throw new Error('Relay answered ' + reply.status);
+        } catch (error) {
+            console.error(error);
+            dots?.remove();
+            say('expert', text(t.absent), contact());
+            return;
+        }
+        if (following) say('note', text(t.forwarded));
+        talk.last = Date.now();
+        remember(talk);
+        listen(dots);
+    }
+    function listen(dots) {
+        clearTimeout(timer);
+        let told = !dots;
+        const look = async () => {
+            const quiet = Date.now() - talk.last;
+            if (quiet > 30 * 60e3) { dots?.remove(); return; }
+            if (!document.hidden) try {
+                const reply = await fetch(`${meeting.relay}/replies?id=${talk.id}&after=${talk.after}`);
+                const { replies } = reply.ok ? await reply.json() : { replies: [] };
+                for (const words of replies) {
+                    dots?.remove();
+                    told = true;
+                    say('expert from-specialist', make('p', { class: 'chat-who' }, t.specialist), text(words));
+                    Object.assign(talk, { after: talk.after + 1, last: Date.now(), answered: true });
+                    remember(talk);
+                    mascot.dispatchEvent(new CustomEvent('expert', { detail: 'answer' }));
+                }
+            } catch (error) { console.error('Relay unreachable', error); }
+            if (!told && quiet > 2 * 60e3) { told = true; dots?.remove(); say('expert', text(t.waiting), contact()); }
+            // often at first, then less and less
+            timer = setTimeout(look, quiet < 3 * 60e3 ? 3000 : 10000);
+        };
+        timer = setTimeout(look, 1500);
+    }
+
     function ask(question) {
         asked.push(question);
         say('visitor', text(question));
-        const typing = say('expert', make('span', { class: 'chat-typing', 'aria-hidden': 'true' }, make('i'), make('i'), make('i')));
+        if (answered() && !new RegExp(t.urgent, 'i').test(question)) { callSpecialist(question); return; }
+        const typing = say('expert', typingDots());
         const ready = speak(languageOf(question, lang)).catch((error) => console.error('Language unavailable', error));
         setTimeout(async () => { await ready; typing.remove(); answer(question); }, 650);
     }
@@ -274,7 +342,10 @@ export async function startChat(panel, mascot) {
         opener = from;
         panel.hidden = false;
         mascot.dispatchEvent(new CustomEvent('expert', { detail: 'open' }));
-        if (!log.childElementCount) welcome();
+        if (!log.childElementCount) {
+            welcome();
+            if (talk && meeting.relay && Date.now() - talk.last < 30 * 60e3) listen();
+        }
         if (mode === 'meeting') showMeeting();
         else if (matchMedia('(hover: hover)').matches) input.focus();
         else panel.querySelector('[data-chat-close]').focus({ preventScroll: true });

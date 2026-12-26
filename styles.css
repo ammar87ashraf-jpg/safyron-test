@@ -661,6 +661,10 @@ body { padding-bottom: calc(var(--contact-bar) + env(safe-area-inset-bottom)); }
 .chat .from-visitor p { color: #fff; }
 .chat-choices, .chat-related { display: flex; flex-wrap: wrap; gap: 6px; }
 .chat-related { flex-direction: column; align-items: flex-start; }
+.chat-message .chat-who { color: var(--accent); font-size: .83rem; font-weight: 750; }
+.chat-message.from-note { margin-inline-start: auto; padding: 0 6px; color: var(--muted); background: none; font-size: .78rem; }
+.chat-escalate { padding: 4px 0; border: 0; color: var(--accent); background: none; font-size: .83rem; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.from-specialist { white-space: pre-line; border-inline-start: 3px solid var(--action-fill); }
 .chat-related p, .chat-note { color: var(--muted); font-size: .83rem; }
 .chat-typing { display: flex; gap: 5px; padding: 6px 2px; }
 .chat-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: chat-typing 1s infinite alternate ease-in-out; }
