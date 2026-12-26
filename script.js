@@ -28,7 +28,7 @@ followMascot(document.querySelector('[data-mascot]'), studies);
    scene or walks to another place, then gives a tip in his bubble. Between tips he
    keeps himself busy (see mascot3d.js), explains a detector, or strolls
    out on the right and comes back from the left, thinking. When the visitor fills in a form he takes notes.
-   Closing the bubble or the chat sends him to the corner. He stands still there until he is selected. */
+   Closing the bubble or the chat sends him to his corner, or to the place where the visitor has put him. He stands still there until he is selected. */
 function followMascot(root, section) {
     if (!root) return;
     const walker = root.querySelector('.mascot-walker');
@@ -50,7 +50,11 @@ function followMascot(root, section) {
     const width = () => document.documentElement.clientWidth;
     const span = () => Math.max(0, width() - walker.offsetWidth - 12);
     // his corner: under the scene, on the right, or on the left when the page reads from right to left
-    const home = () => document.dir === 'rtl' ? 12 : span(), aside = () => Math.round(span() * (document.dir === 'rtl' ? 0.4 : 0.6));
+    // or the place where the visitor has put him, except beside the chat
+    let put = null;
+    try { const kept = parseFloat(sessionStorage.getItem('mascot-place')); if (kept >= 0) put = kept * span(); } catch { /* private mode */ }
+    const keep = () => { try { sessionStorage.setItem('mascot-place', String(put / (span() || 1))); } catch { /* private mode */ } };
+    const corner = () => document.dir === 'rtl' ? 12 : span(), home = () => put === null || chatting() ? corner() : Math.min(put, span()), aside = () => Math.round(span() * (document.dir === 'rtl' ? 0.4 : 0.6));
     // the door on the side of his corner, so that he is there and speaks after a few steps
     const door = () => document.dir === 'rtl' ? -walker.offsetWidth - 10 : width() + 10;
     const after = (seconds, then) => { clearTimeout(timer); timer = setTimeout(then, seconds * 1000); };
@@ -59,7 +63,13 @@ function followMascot(root, section) {
         x = target;
         walker.style.transition = seconds ? `transform ${seconds}s ${pace}` : 'none';
         walker.style.transform = `translateX(${x}px)`;
-        // the bubble opens on the side where there is more room, whatever the width of the screen
+        settleBubble();
+    }
+    /* The bubble opens on the side where there is more room, or over his head. */
+    function settleBubble() {
+        const bubble = text.parentElement.offsetWidth, room = Math.max(x, width() - x - walker.offsetWidth) - 14;
+        root.toggleAttribute('data-bubble-over', bubble > room);
+        root.style.setProperty('--bubble-left', Math.max(8 - x, Math.min(width() - 8 - bubble - x, (walker.offsetWidth - bubble) / 2)) + 'px');
         root.toggleAttribute('data-bubble-right', x + walker.offsetWidth / 2 < width() / 2);
     }
     /* A stroll is slower: he walks with a hand on his chin. */
@@ -157,10 +167,86 @@ function followMascot(root, section) {
     if (store.get() === shut) { root.setAttribute('data-closed', ''); toggle.setAttribute('aria-expanded', 'false'); place(home()); }
     else place(calm.matches ? home() : door());
     toggle.addEventListener('click', () => {
-        if (chatting()) return;
+        if (chatting() || carried) { carried = false; return; }
         if (closed()) open(true);
         else if (root.hasAttribute('data-quiet')) { another(); speak(current); }
         else open(false);
+    });
+    /* The visitor can hold him, move him, and throw him: he falls, bounces on the edges and
+       stays where he lands. With the keyboard, the left and right arrows move him. */
+    let carried = false, grip = null, flight = 0;
+    const lift = (y, lean = 0) => {
+        walker.style.transition = 'none';
+        walker.style.transform = `translate(${x}px, ${y}px)`;
+        toggle.style.transform = lean ? `rotate(${Math.max(-28, Math.min(28, lean))}deg)` : '';
+    };
+    function takeUp() {
+        const box = walker.getBoundingClientRect(), ground = root.getBoundingClientRect().top - box.height - parseFloat(getComputedStyle(walker).bottom);
+        cancelAnimationFrame(flight); clearTimeout(timer); clearTimeout(idle); clearTimeout(hide); clearTimeout(notes); notes = 0;
+        x = box.left; grip.x = x; grip.y = box.top - ground; grip.top = -ground;
+        away = carried = true;
+        act(); root.removeAttribute('data-walking'); delete root.dataset.facing;
+        root.removeAttribute('data-talking'); root.setAttribute('data-quiet', ''); root.setAttribute('data-held', '');
+        lift(grip.y);
+    }
+    function land() {
+        root.removeAttribute('data-held');
+        put = x = Math.max(0, Math.min(span(), x));
+        place(x); toggle.style.transform = ''; carried = false; keep();
+        act('smile');
+        after(1.2, () => { act(); away = false; if (closed()) return; if (chatting()) walkTo(home(), () => {}); else speak(current); });
+    }
+    function fall(y, vx, vy, top) {
+        if (calm.matches) { land(); return; }
+        let last = performance.now();
+        const step = (now) => {
+            const dt = Math.min(0.032, (now - last) / 1000), edge = width() - walker.offsetWidth;
+            last = now;
+            vy += 2600 * dt; vx -= vx * 1.1 * dt; x += vx * dt; y += vy * dt;
+            if (x < 0 || x > edge) { x = Math.max(0, Math.min(edge, x)); vx *= -0.55; }
+            if (y < top) { y = top; vy = Math.abs(vy) * 0.3; }
+            if (y >= 0) { y = 0; vx *= 0.6; vy = vy > 260 ? vy * -0.38 : 0; }
+            if (y === 0 && !vy && Math.abs(vx) < 60) { land(); return; }
+            lift(y, y < 0 ? vx / 45 : 0);
+            flight = requestAnimationFrame(step);
+        };
+        flight = requestAnimationFrame(step);
+    }
+    toggle.addEventListener('pointerdown', (event) => {
+        carried = false;
+        if (chatting() || event.button || grip) return;
+        grip = { id: event.pointerId, fromX: event.clientX, fromY: event.clientY, trail: [], taken: false };
+        toggle.setPointerCapture(event.pointerId);
+        grip.wait = setTimeout(() => { grip.taken = true; takeUp(); }, 260);
+    });
+    toggle.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== grip?.id) return;
+        const dx = event.clientX - grip.fromX, dy = event.clientY - grip.fromY;
+        if (!grip.taken) { if (Math.hypot(dx, dy) < 7) return; clearTimeout(grip.wait); grip.taken = true; takeUp(); }
+        const now = performance.now(), trail = grip.trail;
+        trail.push([now, event.clientX, event.clientY]);
+        while (trail.length > 2 && now - trail[0][0] > 90) trail.shift();
+        x = Math.max(0, Math.min(width() - walker.offsetWidth, grip.x + dx));
+        grip.now = Math.max(grip.top, Math.min(0, grip.y + dy));
+        lift(grip.now, (event.clientX - trail[0][1]) / 3);
+    });
+    const letGo = ({ pointerId }) => {
+        if (pointerId !== grip?.id) return;
+        const { taken, trail, now = grip.y, top, wait } = grip;
+        clearTimeout(wait); grip = null;
+        if (!taken) return;
+        const [a, b] = [trail[0], trail.at(-1)], time = b && performance.now() - b[0] < 80 ? (b[0] - a[0]) / 1000 : 0, cap = (v) => Math.max(-1700, Math.min(1700, v));
+        fall(now, time ? cap((b[1] - a[1]) / time) : 0, time ? cap((b[2] - a[2]) / time) : 0, top);
+    };
+    toggle.addEventListener('pointerup', letGo);
+    toggle.addEventListener('pointercancel', letGo);
+    toggle.addEventListener('contextmenu', (event) => event.preventDefault());
+    toggle.addEventListener('keydown', ({ key }) => {
+        const way = { ArrowLeft: -1, ArrowRight: 1 }[key];
+        if (!way || away || chatting()) return;
+        put = Math.max(0, Math.min(span(), x + way * 60)); keep();
+        root.setAttribute('data-quiet', '');
+        walkTo(put, () => { if (!closed()) speak(current); });
     });
     /* The chat opens beside him. He stays in the corner, takes notes and answers. */
     const panel = root.querySelector('[data-chat]');
@@ -168,7 +254,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=e01390ba45').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=6f50c98a4a').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -236,6 +322,7 @@ function followMascot(root, section) {
     // he writes down what the visitor writes
     document.addEventListener('input', ({ target }) => {
         if (closed() || !target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')) return;
+        if (root.hasAttribute('data-held')) return;
         if (away && (x >= width() || x <= -walker.offsetWidth)) return;                   // still off the screen
         if (!notes) { if (away) { away = false; place(walker.getBoundingClientRect().left); } clearTimeout(timer); root.removeAttribute('data-walking'); root.removeAttribute('data-talking'); if (innerWidth < 1024) root.setAttribute('data-quiet', ''); act('write'); }
         clearTimeout(notes);
@@ -248,7 +335,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=e01390ba45').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=6f50c98a4a').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -398,7 +485,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=e01390ba45'));
+                ({ startScene } = await import('./scene3d.js?v=6f50c98a4a'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';

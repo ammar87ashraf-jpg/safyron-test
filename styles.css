@@ -629,23 +629,26 @@ body { padding-bottom: var(--dock); }
 .mascot { position: fixed; z-index: 9; left: 0; right: 0; bottom: var(--dock); height: 0; pointer-events: none; overflow-x: clip; }
 .mascot-walker { position: absolute; left: 0; bottom: 6px; will-change: transform; }
 .mascot-walker > * { pointer-events: auto; }
-.mascot-face { position: relative; display: block; width: 88px; height: 160px; padding: 0; border: 0; background: none; cursor: pointer; }
+.mascot-face { position: relative; display: block; width: 72px; height: 130px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transform-origin: 50% 25%; }
+.mascot[data-held] .mascot-face { outline: none; cursor: grabbing; }
 /* the drawing is larger than the button, so that arms have room */
 .mascot-face :is(img, canvas) { position: absolute; left: 50%; bottom: -6px; width: auto; height: 125%; aspect-ratio: 3 / 5; transform: translateX(-50%); max-width: none; pointer-events: none; }
 .mascot[data-3d] .mascot-face img, .mascot:not([data-3d]) .mascot-face canvas { visibility: hidden; }
-.mascot-bubble { position: absolute; right: calc(100% + 6px); bottom: 46px; width: min(262px, 100vw - 110px); padding: 13px 38px 10px 15px; border: 1px solid var(--line); border-radius: 14px 14px 4px 14px; color: var(--text); background: color-mix(in srgb, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); box-shadow: 0 10px 30px #0006; font-size: .92rem; line-height: 1.45; transform-origin: 100% 100%; transition: opacity .22s ease, transform .22s ease, visibility 0s; }
+.mascot-bubble { position: absolute; right: calc(100% + 6px); bottom: 38px; width: min(244px, 100vw - 90px); padding: 10px 32px 9px 13px; border: 1px solid var(--line); border-radius: 14px 14px 4px 14px; color: var(--text); background: color-mix(in srgb, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); box-shadow: 0 10px 30px #0006; font-size: .86rem; line-height: 1.4; transform-origin: 100% 100%; transition: opacity .22s ease, transform .22s ease, visibility 0s; }
 .mascot[data-bubble-right] .mascot-bubble { right: auto; left: calc(100% + 6px); border-radius: 14px 14px 14px 4px; transform-origin: 0 100%; }
+/* no room beside him: the bubble goes over his head */
+.mascot[data-bubble-over] .mascot-bubble { right: auto; left: var(--bubble-left); bottom: calc(100% + 14px); border-radius: 14px; transform-origin: 50% 100%; }
 .mascot-bubble p { margin: 0 0 4px; }
 .mascot-bubble .text-link { display: inline-flex; align-items: center; min-height: 32px; font-weight: 700; }
-.mascot-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px -24px 3px 0; }
+.mascot-actions { display: flex; gap: 6px; margin: 6px -20px 0 0; }
 .mascot-actions button, .chat-choice, .chat-paths button { min-height: 36px; padding: 6px 12px; border: 1px solid var(--control-border); border-radius: 18px; color: var(--text); background: none; font-size: .86rem; font-weight: 650; line-height: 1.25; text-align: start; }
 .mascot-actions button:first-child, .chat-choice.is-main { border-color: var(--action-fill); color: var(--accent-ink, #221105); background: var(--action-fill); }
-.mascot-actions button { white-space: nowrap; }
+.mascot-actions button { min-height: 28px; padding: 3px 10px; border-radius: 14px; font-size: .78rem; white-space: nowrap; }
 .chat-paths button { flex: auto; padding-inline: 10px; text-align: center; white-space: nowrap; }
 .chat-paths [data-chat-meeting] { border-color: var(--action-fill); color: var(--accent-ink, #221105); background: var(--action-fill); }
 :is([data-chat-open="meeting"], .chat-paths [data-chat-meeting])::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-inline-end: 6px; vertical-align: -.12em; background: currentColor; clip-path: polygon(evenodd, 0 12%, 20% 12%, 20% 0, 34% 0, 34% 12%, 66% 12%, 66% 0, 80% 0, 80% 12%, 100% 12%, 100% 100%, 0 100%, 0 12%, 12% 38%, 12% 88%, 88% 88%, 88% 38%, 12% 38%, 0 12%); }
 :is(.mascot-actions, .chat-paths) button:hover, .chat-choice:hover { border-color: var(--accent); }
-.chat { position: absolute; right: 106px; bottom: 12px; display: flex; flex-direction: column; width: 304px; height: min(400px, 100vh - var(--header-height) - 90px); overflow: hidden; border: 1px solid var(--line); border-radius: 18px; color: var(--text); background: color-mix(in srgb, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); box-shadow: 0 18px 50px #0007; pointer-events: auto; }
+.chat { position: absolute; right: 92px; bottom: 12px; display: flex; flex-direction: column; width: 304px; height: min(400px, 100vh - var(--header-height) - 90px); overflow: hidden; border: 1px solid var(--line); border-radius: 18px; color: var(--text); background: color-mix(in srgb, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); box-shadow: 0 18px 50px #0007; pointer-events: auto; }
 .chat:has(.chat-meeting) { height: min(500px, 100vh - var(--header-height) - 90px); }
 .chat > header { display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 10px; color: #fff; background: #0b2c50; }
 .chat > header strong { flex: 1; min-width: 0; font-size: .9rem; line-height: 1.2; }
@@ -713,10 +716,10 @@ body { padding-bottom: var(--dock); }
     .mascot[data-chatting][data-passing]:has(.chat-meeting) .mascot-walker { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .chat-typing i { animation: none; } }
-.mascot-close { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; color: var(--muted); background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+.mascot-close { position: absolute; top: 0; right: 0; width: 32px; height: 32px; border: 0; color: var(--muted); background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; }
 .mascot:is([data-closed], [data-quiet]) .mascot-bubble { visibility: hidden; opacity: 0; transform: scale(.6); transition: opacity .15s ease, transform .15s ease, visibility 0s .15s; }
 .mascot[data-new] .mascot-face::after { content: ""; position: absolute; top: 0; right: 6px; width: 14px; height: 14px; border-radius: 50%; background: #ff9a53; border: 2px solid #0d2038; }
-@media (max-width: 699px) { .mascot-face { width: 60px; height: 110px; } .mascot-bubble { bottom: 24px; width: min(208px, 100vw - 84px); padding: 8px 30px 6px 11px; font-size: .8rem; line-height: 1.35; } .mascot-actions { margin: 4px -18px 2px 0; } [dir="rtl"] .mascot-bubble { padding: 8px 11px 6px 30px; } [dir="rtl"] .mascot-actions { margin: 4px 0 2px -18px; } }
+@media (max-width: 699px) { .mascot-face { width: 46px; height: 84px; } .mascot-bubble { bottom: 16px; width: min(204px, 100vw - 76px); padding: 7px 28px 7px 10px; font-size: .78rem; line-height: 1.32; } .mascot-actions { margin: 3px -20px 0 0; } .mascot-actions { gap: 5px; } .mascot-actions button { padding-inline: 8px; font-size: .73rem; } [dir="rtl"] .mascot-bubble { padding: 7px 10px 7px 28px; } [dir="rtl"] .mascot-actions { margin: 3px 0 0 -20px; } }
 @media print { .mascot { display: none; } }
 
 /* Arabic: the page reads from right to left, the scene and the expert keep their places. */
@@ -732,10 +735,10 @@ body { padding-bottom: var(--dock); }
 }
 [dir="rtl"] .scene-card { padding: 16px 18px 14px 44px; }
 [dir="rtl"] .scene-card-close { right: auto; left: 2px; }
-@media (min-width: 700px) { [dir="rtl"] .chat { right: auto; left: 118px; } }
-@media (min-width: 700px) { [dir="rtl"] .mascot-bubble { padding: 13px 15px 10px 38px; } }
+@media (min-width: 700px) { [dir="rtl"] .chat { right: auto; left: 98px; } }
+@media (min-width: 700px) { [dir="rtl"] .mascot-bubble { padding: 10px 13px 9px 32px; } }
 [dir="rtl"] .mascot-close { right: auto; left: 0; }
-@media (min-width: 700px) { [dir="rtl"] .mascot-actions { margin: 8px 0 3px -24px; } }
+@media (min-width: 700px) { [dir="rtl"] .mascot-actions { margin: 6px 0 0 -20px; } }
 .chat[dir="rtl"] > form svg, [dir="rtl"] :is(.card-link span, .industry-links span) { transform: scaleX(-1); }
 [dir="rtl"] .trust span + span::before { left: auto; right: calc(clamp(16px, 6vw, 100px) / -2); }
 [dir="rtl"] input:is([type="email"], [type="tel"]) { direction: ltr; text-align: right; }
