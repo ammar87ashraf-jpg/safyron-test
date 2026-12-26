@@ -231,8 +231,7 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 [data-layer="0"] { --tone: var(--prevent); }
 [data-layer="1"] { --tone: var(--detect); }
 [data-layer="2"] { --tone: var(--protect); }
-.layer-core { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.layer-person { fill: none; stroke: var(--text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.layers-shield .layer-heart { font-size: 13px; }
 .layers-shield text { fill: var(--text); font: 800 11px var(--heading); text-anchor: middle; letter-spacing: .08em; text-transform: uppercase; }
 [dir="rtl"] .layers-shield text { letter-spacing: 0; font-size: 12px; }
 .layer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
