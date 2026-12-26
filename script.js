@@ -37,6 +37,8 @@ function followMascot(root, section) {
     const steps = section ? [...section.querySelectorAll('[data-study]')] : [];
     const lessons = JSON.parse(text.dataset.lessons);
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    // closed in one language, he greets again when the visitor chooses another one
+    const shut = 'closed ' + document.documentElement.lang;
     const store = { get: () => { try { return sessionStorage.getItem('mascot'); } catch { return null; } },
         set: (value) => { try { sessionStorage.setItem('mascot', value); } catch { /* private mode */ } } };
     let guest = false, current = null, x = 0, timer = 0, hide = 0, idle = 0, notes = 0, reading = false, turn = 0, lesson = 0, away = false;
@@ -46,6 +48,8 @@ function followMascot(root, section) {
     const span = () => Math.max(0, width() - walker.offsetWidth - 12);
     // his corner: under the scene, on the right, or on the left when the page reads from right to left
     const home = () => document.dir === 'rtl' ? 12 : span(), aside = () => Math.round(span() * (document.dir === 'rtl' ? 0.4 : 0.6));
+    // the door on the side of his corner, so that he is there and speaks after a few steps
+    const door = () => document.dir === 'rtl' ? -walker.offsetWidth - 10 : width() + 10;
     const after = (seconds, then) => { clearTimeout(timer); timer = setTimeout(then, seconds * 1000); };
     const act = (name) => { if (name) root.dataset.act = name; else delete root.dataset.act; };
     function place(target, seconds = 0, pace = 'linear') {
@@ -74,7 +78,7 @@ function followMascot(root, section) {
     function enter(target, then) {
         if (calm.matches) { place(target); then(); return; }
         away = true;
-        if (x < width() && x > -walker.offsetWidth) place(width() + 10);
+        if (x < width() && x > -walker.offsetWidth) place(door());
         walkTo(target, () => {
             act('think');
             after(1.3, () => { act('smile'); after(1.5, () => { act(); away = false; then(); }); });
@@ -137,7 +141,7 @@ function followMascot(root, section) {
     function open(state) {
         root.toggleAttribute('data-closed', !state);
         toggle.setAttribute('aria-expanded', String(state));
-        store.set(state ? 'open' : 'closed');
+        store.set(state ? 'open' : shut);
         root.removeAttribute('data-new');
         act();
         if (state) speak(current);
@@ -145,8 +149,8 @@ function followMascot(root, section) {
     }
 
     root.hidden = false;
-    if (store.get() === 'closed') { root.setAttribute('data-closed', ''); toggle.setAttribute('aria-expanded', 'false'); place(home()); }
-    else place(calm.matches ? home() : width() + 10);
+    if (store.get() === shut) { root.setAttribute('data-closed', ''); toggle.setAttribute('aria-expanded', 'false'); place(home()); }
+    else place(calm.matches ? home() : door());
     toggle.addEventListener('click', () => {
         if (chatting()) return;
         if (closed()) open(true);
@@ -176,11 +180,10 @@ function followMascot(root, section) {
         root.dispatchEvent(new CustomEvent('cast', { detail: name }));
     }
     function relay(name, then) {
-        const door = document.dir === 'rtl' ? -walker.offsetWidth - 10 : width() + 10;
         clearTimeout(notes); notes = 0;
         root.setAttribute('data-passing', '');               // on a phone they are seen above the chat
         root.removeAttribute('data-talking');
-        walkTo(door, () => {
+        walkTo(door(), () => {
             cast(name);
             walkTo(home(), () => { act('smile'); then?.(); after(1.6, () => { act(); if (!guest) root.removeAttribute('data-passing'); }); });
         });
@@ -228,7 +231,7 @@ function followMascot(root, section) {
     // he writes down what the visitor writes
     document.addEventListener('input', ({ target }) => {
         if (closed() || !target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')) return;
-        if (away && x >= width()) return;                   // still off the screen
+        if (away && (x >= width() || x <= -walker.offsetWidth)) return;                   // still off the screen
         if (!notes) { if (away) { away = false; place(walker.getBoundingClientRect().left); } clearTimeout(timer); root.removeAttribute('data-walking'); root.removeAttribute('data-talking'); if (innerWidth < 1024) root.setAttribute('data-quiet', ''); act('write'); }
         clearTimeout(notes);
         notes = setTimeout(() => { notes = 0; act(); rest(); }, 3200);
