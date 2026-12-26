@@ -244,7 +244,6 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .layer-studies { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .layer-studies a { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .86rem; font-weight: 700; }
 .layer-studies a:hover { border-color: var(--tone); }
-.layers-centre { margin-top: 22px; color: var(--muted); font-weight: 700; }
 .layers:has(.layer[data-layer="0"]:hover) .layer-ring[data-layer="0"], .layers:has(.layer[data-layer="1"]:hover) .layer-ring[data-layer="1"], .layers:has(.layer[data-layer="2"]:hover) .layer-ring[data-layer="2"] { fill: color-mix(in srgb, var(--tone) 42%, var(--bg)); }
 .layer:hover, .layer:target { background: var(--raised); }
 .layer:target { border-color: var(--tone); }
