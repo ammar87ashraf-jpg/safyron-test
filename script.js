@@ -1,0 +1,484 @@
+const header = document.querySelector('.site-header');
+const menuToggle = document.querySelector('.menu-toggle');
+const mobileNav = matchMedia('(max-width: 1023px)');
+
+document.documentElement.classList.add('js');
+menuToggle.hidden = false;
+menuToggle.addEventListener('click', () => toggleMenu(!header.hasAttribute('data-menu-open')));
+mobileNav.addEventListener('change', () => toggleMenu(false));
+document.addEventListener('click', (event) => {
+    if (!header.contains(event.target)) toggleMenu(false);
+});
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && header.hasAttribute('data-menu-open')) {
+        toggleMenu(false);
+        menuToggle.focus();
+    }
+});
+
+function toggleMenu(open) {
+    header.toggleAttribute('data-menu-open', open);
+    menuToggle.setAttribute('aria-expanded', String(open));
+}
+
+const studies = document.querySelector('#deluge');
+followMascot(document.querySelector('[data-mascot]'), studies);
+
+/* The expert lives along the bottom of the window. For each study he looks at the
+   scene or walks to another place, then gives a tip in his bubble. Between tips he
+   keeps himself busy (see mascot3d.js), explains a detector, or strolls
+   out on the right and comes back from the left, thinking. When the visitor fills in a form he takes notes.
+   Closing the bubble or the chat sends him to the corner. He stands still there until he is selected. */
+function followMascot(root, section) {
+    if (!root) return;
+    const walker = root.querySelector('.mascot-walker');
+    const text = root.querySelector('[data-mascot-text]');
+    const toggle = root.querySelector('[data-mascot-toggle]');
+    const steps = section ? [...section.querySelectorAll('[data-study]')] : [];
+    const lessons = JSON.parse(text.dataset.lessons);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const store = { get: () => { try { return sessionStorage.getItem('mascot'); } catch { return null; } },
+        set: (value) => { try { sessionStorage.setItem('mascot', value); } catch { /* private mode */ } } };
+    let current = null, x = 0, timer = 0, hide = 0, idle = 0, notes = 0, reading = false, turn = 0, lesson = 0, away = false;
+
+    const closed = () => root.hasAttribute('data-closed'), chatting = () => root.hasAttribute('data-chatting');
+    const width = () => document.documentElement.clientWidth;
+    const span = () => Math.max(0, width() - walker.offsetWidth - 12);
+    // his corner: under the scene, on the right, or on the left when the page reads from right to left
+    const home = () => document.dir === 'rtl' ? 12 : span(), aside = () => Math.round(span() * (document.dir === 'rtl' ? 0.4 : 0.6));
+    const after = (seconds, then) => { clearTimeout(timer); timer = setTimeout(then, seconds * 1000); };
+    const act = (name) => { if (name) root.dataset.act = name; else delete root.dataset.act; };
+    function place(target, seconds = 0, pace = 'linear') {
+        x = target;
+        walker.style.transition = seconds ? `transform ${seconds}s ${pace}` : 'none';
+        walker.style.transform = `translateX(${x}px)`;
+        // the bubble opens on the side where there is room for it
+        root.toggleAttribute('data-bubble-right', x + walker.offsetWidth + 320 < width());
+    }
+    /* A stroll is slower: he walks with a hand on his chin. */
+    function walkTo(target, then, stroll = false) {
+        const distance = Math.abs(target - x);
+        act();
+        if (calm.matches || distance < 6) { place(target); root.removeAttribute('data-walking'); then(); return; }
+        root.dataset.facing = target < x ? 'left' : 'right';
+        root.setAttribute('data-walking', stroll ? 'thinking' : '');
+        const small = innerWidth < 700;
+        const seconds = distance / (stroll ? Math.max(small ? 30 : 42, distance / 11) : Math.min(125, Math.max(60, distance / 5)));
+        // a short time to turn before the first step
+        after(0.18, () => {
+            place(target, seconds, 'cubic-bezier(.3, .15, .7, .9)');
+            after(seconds, () => { root.removeAttribute('data-walking'); delete root.dataset.facing; after(0.45, then); });
+        });
+    }
+    /* Comes in slowly from the side, thinking. He stops, finds his idea and smiles. */
+    function enter(target, then) {
+        if (calm.matches) { place(target); then(); return; }
+        away = true;
+        if (x < width() && x > -walker.offsetWidth) place(width() + 10);
+        walkTo(target, () => {
+            act('think');
+            after(1.3, () => { act('smile'); after(1.5, () => { act(); away = false; then(); }); });
+        }, true);
+    }
+    function leaveAndReturn(target, then) {
+        root.setAttribute('data-quiet', '');
+        away = true;
+        walkTo(width() + 10, () => after(1.2, () => { place(-walker.offsetWidth - 10); enter(target, then); }));
+    }
+    function speak(message, seconds = 2.6) {
+        if (chatting()) return;
+        text.textContent = message;
+        root.removeAttribute('data-quiet');
+        root.setAttribute('data-talking', '');
+        clearTimeout(hide);
+        // on a small screen the bubble steps aside once it has been read
+        const small = innerWidth < 700;
+        hide = setTimeout(() => { root.removeAttribute('data-talking'); if (small) root.setAttribute('data-quiet', ''); }, small ? 7000 : seconds * 1000);
+        rest();
+    }
+    /* What he does when the page has not changed for a while. */
+    function rest() {
+        clearTimeout(idle);
+        if (calm.matches) return;
+        idle = setTimeout(() => {
+            if (closed() || chatting() || away || notes || document.hidden || root.hasAttribute('data-walking')) { rest(); return; }
+            const wide = innerWidth >= 1024, chance = Math.random();
+            if (innerWidth >= 700 && chance < 0.5) {
+                // takes a detector out of his pocket and explains how it works
+                const [name, message] = lessons[lesson++ % lessons.length];
+                act(name);
+                after(1.1, () => { text.textContent = message; root.removeAttribute('data-quiet'); after(9.5, () => { act(); text.textContent = current; rest(); }); });
+            } else if (chance < 0.75) leaveAndReturn(wide ? Math.random() < 0.5 ? home() : aside() : home(), () => speak(current));
+            else if (wide) { root.setAttribute('data-quiet', ''); walkTo(Math.abs(x - home()) < span() * 0.2 ? aside() : home(), () => speak(current)); }
+            else rest();
+        }, 15000 + Math.random() * 12000);
+    }
+    function update() {
+        const message = reading ? steps[+section.dataset.step].dataset.tip : text.dataset.greeting;
+        if (message === current) return;
+        const first = current === null;
+        current = message;
+        if (closed()) { text.textContent = message; root.toggleAttribute('data-new', !first); return; }
+        if (chatting()) return;
+        if (away && !first) return;                         // he says it when he is back
+        clearTimeout(idle);
+        root.setAttribute('data-quiet', '');
+        root.removeAttribute('data-talking');
+        if (first) { enter(home(), () => speak(current)); return; }
+        turn += 1;
+        if (turn % 4 === 3 && innerWidth >= 1024) walkTo(Math.abs(x - home()) < span() * 0.2 ? aside() : home(), () => speak(current));
+        else if (turn % 7 === 5) leaveAndReturn(home(), () => speak(current));
+        else {
+            // finishes a walk that was interrupted, then looks at the scene before speaking
+            const settle = () => { act('screen'); after(calm.matches ? 0 : 1.7, () => { act(); after(calm.matches ? 0 : 0.6, () => speak(current)); }); };
+            if (root.hasAttribute('data-walking')) walkTo(home(), settle); else settle();
+        }
+    }
+    function open(state) {
+        root.toggleAttribute('data-closed', !state);
+        toggle.setAttribute('aria-expanded', String(state));
+        store.set(state ? 'open' : 'closed');
+        root.removeAttribute('data-new');
+        act();
+        if (state) speak(current);
+        else { clearTimeout(hide); clearTimeout(idle); root.removeAttribute('data-talking'); walkTo(home(), () => {}); }
+    }
+
+    root.hidden = false;
+    if (store.get() === 'closed') { root.setAttribute('data-closed', ''); toggle.setAttribute('aria-expanded', 'false'); place(home()); }
+    else place(calm.matches ? home() : width() + 10);
+    toggle.addEventListener('click', () => {
+        if (chatting()) return;
+        if (closed()) open(true);
+        else if (root.hasAttribute('data-quiet')) speak(current);
+        else open(false);
+    });
+    /* The chat opens beside him. He stays in the corner, takes notes and answers. */
+    const panel = root.querySelector('[data-chat]');
+    let chat;
+    for (const button of root.querySelectorAll('[data-chat-open]')) {
+        button.addEventListener('click', async () => {
+            try {
+                chat ||= import('./chat.js').then(({ startChat }) => startChat(panel, root));
+                (await chat).open(button.dataset.chatOpen, button);
+            } catch (error) {
+                console.error('Unable to open the chat', error);
+                location.href = panel.querySelector('template').content.querySelector(`[data-page="contact"][lang="${document.documentElement.lang}"]`).getAttribute('href');
+            }
+        });
+    }
+    root.addEventListener('expert', ({ detail }) => {
+        clearTimeout(hide); clearTimeout(idle);
+        if (detail === 'open') {
+            clearTimeout(timer);
+            away = false;
+            place(Math.min(width(), walker.getBoundingClientRect().left));
+            root.setAttribute('data-chatting', '');
+            root.setAttribute('data-quiet', '');
+            root.removeAttribute('data-talking');
+            walkTo(home(), () => {});
+        } else if (detail === 'close') {
+            // the visitor has finished with him: he stops and waits to be called
+            clearTimeout(notes); notes = 0;
+            root.removeAttribute('data-chatting');
+            open(false);
+        } else {
+            clearTimeout(notes); notes = 0;
+            act(detail === 'done' ? 'smile' : undefined);
+            root.toggleAttribute('data-talking', detail === 'answer');
+            hide = setTimeout(() => { act(); root.removeAttribute('data-talking'); }, 3200);
+        }
+    });
+    // on a small screen the bubble never stays in the way of the reading
+    let read = scrollY;
+    addEventListener('scroll', () => {
+        if (innerWidth >= 700 || root.hasAttribute('data-quiet')) { read = scrollY; return; }
+        if (Math.abs(scrollY - read) < 60) return;
+        root.setAttribute('data-quiet', '');
+        root.removeAttribute('data-talking');
+    }, { passive: true });
+    root.querySelector('[data-mascot-close]').addEventListener('click', () => { open(false); toggle.focus(); });
+    addEventListener('resize', () => {
+        if (away) return;
+        if (root.hasAttribute('data-walking')) { clearTimeout(timer); root.removeAttribute('data-walking'); delete root.dataset.facing; after(0.3, () => speak(current)); }
+        place(closed() ? home() : Math.min(x, span()));
+    });
+    // he writes down what the visitor writes
+    document.addEventListener('input', ({ target }) => {
+        if (closed() || !target.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea')) return;
+        if (away && x >= width()) return;                   // still off the screen
+        if (!notes) { if (away) { away = false; place(walker.getBoundingClientRect().left); } clearTimeout(timer); root.removeAttribute('data-walking'); root.removeAttribute('data-talking'); if (innerWidth < 1024) root.setAttribute('data-quiet', ''); act('write'); }
+        clearTimeout(notes);
+        notes = setTimeout(() => { notes = 0; act(); rest(); }, 3200);
+    });
+    if (section) {
+        section.addEventListener('scenestep', update);
+        new IntersectionObserver(([entry]) => { reading = entry.isIntersecting; update(); },
+            { rootMargin: '-45% 0px -45% 0px' }).observe(section.querySelector('.study-list'));
+    }
+    // he is modelled in 3D; the still picture stays for data saving or without WebGL
+    const begin = navigator.connection?.saveData ? Promise.resolve()
+        : import('./mascot3d.js').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+    // he comes in once he is drawn, or after three seconds at the latest
+    Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
+}
+
+if (studies) followStudies(studies);
+
+/* Ribbon of the home page: it runs on its own, round and round. It stops as soon as the
+   visitor points at it, touches it or moves it, and starts again a few seconds later.
+   The section being read is marked, and shown for a moment when it changes. */
+const ribbon = document.querySelector('[data-ribbon]');
+if (ribbon) {
+    const strip = ribbon.firstElementChild, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const links = [...strip.querySelectorAll('a')], stops = links.map((link) => document.querySelector(link.hash));
+    // a second copy follows the first, so that the loop has no visible end
+    const copies = links.map((link) => { const copy = link.cloneNode(true); copy.tabIndex = -1; copy.setAttribute('aria-hidden', 'true'); return copy; });
+    const rtl = document.dir === 'rtl' ? -1 : 1, speed = 38;          // pixels a second
+    let queued = 0, current = -1, held = false, wait = 0, at = 0, last = 0, frame = 0;
+
+    const lap = () => Math.abs(copies[0].offsetLeft - links[0].offsetLeft);
+    const pause = (seconds) => { wait = Math.max(wait, performance.now() + seconds * 1000); };
+    function run(now) {
+        frame = requestAnimationFrame(run);
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (held || now < wait) { at = Math.abs(strip.scrollLeft); return; }
+        at += speed * dt;
+        if (at >= lap()) at -= lap();
+        strip.scrollLeft = at * rtl;
+    }
+    function turn() {
+        cancelAnimationFrame(frame);
+        const moving = !calm.matches && !document.hidden;
+        if (moving && !copies[0].isConnected) strip.append(...copies);
+        if (calm.matches) copies.forEach((copy) => copy.remove());
+        if (moving) { last = performance.now(); at = Math.abs(strip.scrollLeft); frame = requestAnimationFrame(run); }
+    }
+    ribbon.addEventListener('pointerenter', ({ pointerType }) => { if (pointerType === 'mouse') held = true; });
+    ribbon.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType === 'mouse') { held = false; pause(1); } });
+    ribbon.addEventListener('focusin', () => { if (ribbon.matches(':has(:focus-visible)')) held = true; });
+    ribbon.addEventListener('focusout', () => { held = false; pause(1); });
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'wheel']) ribbon.addEventListener(type, () => pause(3.5), { passive: true });
+
+    const mark = () => {
+        queued = 0;
+        const line = innerHeight * .55;
+        let index = -1;
+        stops.forEach((stop, i) => { if (stop.getBoundingClientRect().top < line) index = i; });
+        if (index === current) return;
+        for (const list of [links, copies]) { list[current]?.removeAttribute('aria-current'); list[index]?.setAttribute('aria-current', 'location'); }
+        current = index;
+        if (index < 0) return;
+        const link = links[index];
+        pause(2.5);
+        strip.scrollTo({ left: link.offsetLeft - (strip.clientWidth - link.offsetWidth) / 2, behavior: calm.matches ? 'auto' : 'smooth' });
+    };
+    const queue = () => { queued ||= requestAnimationFrame(mark); };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    document.addEventListener('visibilitychange', turn);
+    calm.addEventListener('change', turn);
+    turn();
+    mark();
+}
+
+/* The page scrolls normally. The study being read is the active step, and the
+   scene plays the matching extract: the 3D model on wide screens, a short clip
+   on phones, or a still image when motion or data must be spared. */
+function followStudies(root) {
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const wide = matchMedia('(min-width: 1024px) and (min-height: 560px)');
+    const connection = navigator.connection;
+    const steps = [...root.querySelectorAll('[data-study]')];
+    const captions = steps.map((step) => JSON.parse(step.dataset.captions));
+    const caption = root.querySelector('[data-scene-caption]');
+    const stills = [...root.querySelectorAll('.scene-stills img')];
+    const video = root.querySelector('video');
+    const clip = () => video.dataset.clips + steps[active].dataset.still + '.mp4';
+    const pause = root.querySelector('[data-scene-pause]');
+    let active = 0, queued = 0, settle = 0;
+    let near = false, visible = false, loading = false, unavailable = false;
+    let startScene;
+
+    const animated = () => motion.matches && !connection?.saveData;
+    const paused = () => root.hasAttribute('data-paused');
+
+    function activate(index) {
+        active = index;
+        root.dataset.step = index;
+        steps.forEach((step, i) => step.toggleAttribute('data-active', i === index));
+        caption.textContent = captions[index][0];
+        for (const image of stills) image.src = image.src.replace(/[^/]+(-(?:dark|light)\.webp)$/, steps[index].dataset.still + '$1');
+        root.dispatchEvent(new Event('scenestep'));
+        if (video.hasAttribute('src')) sync();
+    }
+    function readPosition() {
+        queued = 0;
+        const line = innerHeight * .55;
+        let index = 0;
+        steps.forEach((step, i) => { if (step.getBoundingClientRect().top < line) index = i; });
+        clearTimeout(settle);
+        // a quick scroll passes over the steps without starting each of them
+        if (index !== active) settle = setTimeout(activate, 200, index);
+    }
+    const queue = () => { queued ||= requestAnimationFrame(readPosition); };
+
+    function sync() {
+        root.toggleAttribute('data-offscreen', !visible);
+        root.dispatchEvent(new Event('scenevisibility'));
+        const film = (!wide.matches || unavailable) && animated() && (near || video.hasAttribute('src'));
+        if (!film) root.removeAttribute('data-film');
+        else if (video.getAttribute('src') !== clip()) {
+            // the still of the study stays until the clip can play
+            root.removeAttribute('data-film');
+            video.src = clip();
+        }
+        if (film && visible && !paused()) video.play().catch(() => {});
+        else video.pause();
+    }
+    function stop() {
+        unavailable = true;
+        root.removeAttribute('data-scene');
+        sync();
+    }
+    async function load() {
+        if (!near || !wide.matches || !animated() || loading || unavailable || root.hasAttribute('data-scene')) return;
+        loading = true;
+        try {
+            if (!startScene) {
+                const probe = document.createElement('canvas').getContext('webgl2');
+                if (!probe) { unavailable = true; return; }
+                probe.getExtension('WEBGL_lose_context')?.loseContext();
+                ({ startScene } = await import('./scene3d.js'));
+            }
+            if (!wide.matches || !animated()) return;
+            root.dataset.scene = 'loading';
+            await startScene();
+            if (root.dataset.scene === 'loading' && root.dataset.started) root.dataset.scene = 'ready';
+        } catch (error) {
+            console.error('Unable to load the 3D scene', error);
+            stop();
+        } finally {
+            loading = false;
+        }
+    }
+    const reconcile = () => {
+        if (!wide.matches || !animated()) root.removeAttribute('data-scene');
+        activate(active);
+        sync();
+        load();
+    };
+
+    window.addEventListener('safyron:ready', () => {
+        root.dataset.started = 'true';
+        if (root.hasAttribute('data-scene')) root.dataset.scene = 'ready';
+    });
+    window.addEventListener('safyron:error', stop);
+    video.addEventListener('playing', () => root.setAttribute('data-film', ''));
+    // the shots of a clip all last the same time
+    video.addEventListener('timeupdate', () => {
+        if (!root.hasAttribute('data-film') || !video.duration) return;
+        const lines = captions[active];
+        const line = lines[Math.min(lines.length - 1, Math.floor(video.currentTime / video.duration * lines.length))];
+        if (caption.textContent !== line) caption.textContent = line;
+    });
+    root.addEventListener('sceneshot', ({ detail }) => { caption.textContent = captions[+root.dataset.step][detail.shot]; });
+    /* Points of interest: opening one stops the scene and shows what we do about it. */
+    const card = root.querySelector('[data-scene-card]');
+    let opener = null, stoppedByCard = false;
+    function showCard(button) {
+        if (opener) opener.removeAttribute('aria-expanded');
+        opener = button;
+        for (const article of card.querySelectorAll('[data-card]')) article.hidden = !button || article.dataset.card !== button.dataset.hotspot;
+        card.hidden = !button;
+        root.toggleAttribute('data-card-open', Boolean(button));
+        if (button) button.setAttribute('aria-expanded', 'true');
+    }
+    function closeCard(resume) {
+        if (card.hidden) return;
+        const button = opener;
+        showCard(null);
+        if (resume && stoppedByCard && paused()) pause.click();
+        stoppedByCard = false;
+        if (resume && button && !button.hidden) button.focus();
+    }
+    for (const button of root.querySelectorAll('[data-hotspot]')) {
+        button.addEventListener('click', () => {
+            if (!paused()) { pause.click(); stoppedByCard = true; }
+            showCard(button);
+            card.querySelector('[data-card-close]').focus();
+        });
+    }
+    card.querySelector('[data-card-close]').addEventListener('click', () => closeCard(true));
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !card.hidden) closeCard(true); });
+    root.addEventListener('scenestep', () => closeCard(false));
+
+    pause.addEventListener('click', () => {
+        root.toggleAttribute('data-paused');
+        pause.setAttribute('aria-pressed', String(paused()));
+        if (!paused()) { stoppedByCard = false; closeCard(false); }
+        sync();
+    });
+    new IntersectionObserver(([entry]) => { near = entry.isIntersecting; sync(); load(); }, { rootMargin: '100% 0px' }).observe(root);
+    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); }).observe(root.querySelector('.scene-frame'));
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    motion.addEventListener('change', reconcile);
+    wide.addEventListener('change', reconcile);
+    connection?.addEventListener('change', reconcile);
+    activate(0);
+    readPosition();
+}
+
+const contact = document.querySelector('#enquiry');
+if (contact) {
+    const needs = [...contact.querySelectorAll('input[name="need"]')];
+    const topic = new URLSearchParams(location.search).get('need');
+    const selected = needs.find((input) => input.value === topic);
+    if (selected) selected.checked = true;
+    // what the visitor wrote in the chat
+    try {
+        const written = sessionStorage.getItem('enquiry');
+        if (written) contact.elements.message.value ||= written;
+        sessionStorage.removeItem('enquiry');
+    } catch { /* private mode */ }
+
+    if (contact.hasAttribute('data-contact-form')) {
+        const status = contact.querySelector('[data-contact-status]');
+        const submit = contact.querySelector('button[type="submit"]');
+        const attachment = contact.elements.attachment;
+        const validateNeeds = () => needs[0].setCustomValidity(
+            needs.some((input) => input.checked) ? '' : contact.dataset.needError
+        );
+        const validateFile = () => attachment.setCustomValidity(
+            attachment.files[0]?.size > 10 * 1024 * 1024 ? contact.dataset.fileError : ''
+        );
+        needs.forEach((input) => input.addEventListener('change', validateNeeds));
+        attachment.addEventListener('change', validateFile);
+        validateNeeds();
+
+        contact.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            validateNeeds();
+            validateFile();
+            if (!contact.reportValidity()) return;
+            submit.disabled = true;
+            status.textContent = '';
+            try {
+                const response = await fetch(contact.action, {
+                    method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(contact)
+                });
+                if (!response.ok) throw new Error('Form service rejected the enquiry');
+                contact.reset();
+                validateNeeds();
+                status.textContent = contact.dataset.success;
+            } catch {
+                status.textContent = contact.dataset.error;
+            } finally {
+                submit.disabled = false;
+                status.focus();
+            }
+        });
+    }
+}
