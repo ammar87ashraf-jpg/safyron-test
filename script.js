@@ -41,7 +41,10 @@ function followMascot(root, section) {
     const shut = 'closed ' + document.documentElement.lang;
     const store = { get: () => { try { return sessionStorage.getItem('mascot'); } catch { return null; } },
         set: (value) => { try { sessionStorage.setItem('mascot', value); } catch { /* private mode */ } } };
-    let guest = false, current = null, x = 0, timer = 0, hide = 0, idle = 0, notes = 0, reading = false, turn = 0, lesson = 0, away = false;
+    // the greeting, or the tip of the study, comes first; the others follow in turn
+    const advice = [[text.dataset.greeting, ...JSON.parse(text.dataset.tips)], ...steps.map((step) => JSON.parse(step.dataset.tips))], told = advice.map(() => 0);
+    const another = () => { current = advice[subject][told[subject]++ % advice[subject].length]; };
+    let guest = false, subject = -1, current = null, x = 0, timer = 0, hide = 0, idle = 0, notes = 0, reading = false, turn = 0, lesson = 0, away = false;
 
     const closed = () => root.hasAttribute('data-closed'), chatting = () => root.hasAttribute('data-chatting');
     const width = () => document.documentElement.clientWidth;
@@ -107,22 +110,24 @@ function followMascot(root, section) {
         idle = setTimeout(() => {
             if (closed() || chatting() || away || notes || document.hidden || root.hasAttribute('data-walking')) { rest(); return; }
             const wide = innerWidth >= 1024, chance = Math.random();
+            another();
             if (innerWidth >= 700 && chance < 0.5) {
                 // takes a detector out of his pocket and explains how it works
                 const [name, message] = lessons[lesson++ % lessons.length];
                 act(name);
                 after(1.1, () => { text.textContent = message; root.removeAttribute('data-quiet'); after(9.5, () => { act(); text.textContent = current; rest(); }); });
-            } else if (chance < 0.75) leaveAndReturn(wide ? Math.random() < 0.5 ? home() : aside() : home(), () => speak(current));
+            } else if (chance < (wide ? 0.75 : 0.65)) leaveAndReturn(wide ? Math.random() < 0.5 ? home() : aside() : home(), () => speak(current));
             else if (wide) { root.setAttribute('data-quiet', ''); walkTo(Math.abs(x - home()) < span() * 0.2 ? aside() : home(), () => speak(current)); }
-            else rest();
+            else { root.setAttribute('data-quiet', ''); act('screen'); after(1.7, () => { act(); after(0.6, () => speak(current)); }); }
         }, 15000 + Math.random() * 12000);
     }
     function update() {
-        const message = reading ? steps[+section.dataset.step].dataset.tip : text.dataset.greeting;
-        if (message === current) return;
-        const first = current === null;
-        current = message;
-        if (closed()) { text.textContent = message; root.toggleAttribute('data-new', !first); return; }
+        const now = reading ? 1 + +section.dataset.step : 0;
+        if (now === subject) return;
+        const first = subject < 0;
+        subject = now;
+        another();
+        if (closed()) { text.textContent = current; root.toggleAttribute('data-new', !first); return; }
         if (chatting()) return;
         if (away && !first) return;                         // he says it when he is back
         clearTimeout(idle);
@@ -154,7 +159,7 @@ function followMascot(root, section) {
     toggle.addEventListener('click', () => {
         if (chatting()) return;
         if (closed()) open(true);
-        else if (root.hasAttribute('data-quiet')) speak(current);
+        else if (root.hasAttribute('data-quiet')) { another(); speak(current); }
         else open(false);
     });
     /* The chat opens beside him. He stays in the corner, takes notes and answers. */
@@ -250,17 +255,14 @@ function followMascot(root, section) {
 
 if (studies) followStudies(studies);
 
-/* Ribbon of the home page: it runs on its own, round and round. It stops as soon as the
-   visitor points at it, touches it or moves it, and starts again a few seconds later.
-   The section being read is marked, and shown for a moment when it changes. */
-const ribbon = document.querySelector('[data-ribbon]');
-if (ribbon) {
-    const strip = ribbon.firstElementChild, calm = matchMedia('(prefers-reduced-motion: reduce)');
-    const links = [...strip.querySelectorAll('a')], stops = links.map((link) => document.querySelector(link.hash));
+/* A bar whose links run on their own, round and round. It stops as soon as the visitor
+   points at it, touches it or moves it, and starts again a few seconds later. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function runAround(bar, strip, speed) {                                 // pixels a second
+    const links = [...strip.querySelectorAll('a')], rtl = document.dir === 'rtl' ? -1 : 1;
     // a second copy follows the first, so that the loop has no visible end
     const copies = links.map((link) => { const copy = link.cloneNode(true); copy.tabIndex = -1; copy.setAttribute('aria-hidden', 'true'); return copy; });
-    const rtl = document.dir === 'rtl' ? -1 : 1, speed = 38;          // pixels a second
-    let queued = 0, current = -1, held = false, wait = 0, at = 0, last = 0, frame = 0;
+    let held = false, stopped = false, wait = 0, at = 0, last = 0, frame = 0;
 
     const lap = () => Math.abs(copies[0].offsetLeft - links[0].offsetLeft);
     const pause = (seconds) => { wait = Math.max(wait, performance.now() + seconds * 1000); };
@@ -275,16 +277,40 @@ if (ribbon) {
     }
     function turn() {
         cancelAnimationFrame(frame);
-        const moving = !calm.matches && !document.hidden;
+        const moving = !calm.matches && !document.hidden && !stopped;
         if (moving && !copies[0].isConnected) strip.append(...copies);
         if (calm.matches) copies.forEach((copy) => copy.remove());
         if (moving) { last = performance.now(); at = Math.abs(strip.scrollLeft); frame = requestAnimationFrame(run); }
     }
-    ribbon.addEventListener('pointerenter', ({ pointerType }) => { if (pointerType === 'mouse') held = true; });
-    ribbon.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType === 'mouse') { held = false; pause(1); } });
-    ribbon.addEventListener('focusin', () => { if (ribbon.matches(':has(:focus-visible)')) held = true; });
-    ribbon.addEventListener('focusout', () => { held = false; pause(1); });
-    for (const type of ['touchstart', 'touchmove', 'touchend', 'wheel']) ribbon.addEventListener(type, () => pause(3.5), { passive: true });
+    bar.addEventListener('pointerenter', ({ pointerType }) => { if (pointerType === 'mouse') held = true; });
+    bar.addEventListener('pointerleave', ({ pointerType }) => { if (pointerType === 'mouse') { held = false; pause(1); } });
+    bar.addEventListener('focusin', () => { if (bar.matches(':has(:focus-visible)')) held = true; });
+    bar.addEventListener('focusout', () => { held = false; pause(1); });
+    for (const type of ['touchstart', 'touchmove', 'touchend', 'wheel']) bar.addEventListener(type, () => pause(3.5), { passive: true });
+    document.addEventListener('visibilitychange', turn);
+    calm.addEventListener('change', turn);
+    turn();
+    return { links, copies, pause, stop(state) { stopped = state; turn(); } };
+}
+
+/* News at the foot of the page, with a button to stop them. */
+const newsBar = document.querySelector('[data-news]');
+if (newsBar) {
+    const button = newsBar.querySelector('[data-news-pause]'), labels = [button.getAttribute('aria-label'), button.dataset.play];
+    const { stop } = runAround(newsBar, newsBar.querySelector('div'), 44);
+    let stopped = false;
+    const show = () => { button.hidden = calm.matches; };
+    button.addEventListener('click', () => { stopped = !stopped; stop(stopped); newsBar.toggleAttribute('data-stopped', stopped); button.setAttribute('aria-label', labels[+stopped]); });
+    calm.addEventListener('change', show);
+    show();
+}
+
+/* Ribbon of the home page: the section being read is marked, and shown for a moment when it changes. */
+const ribbon = document.querySelector('[data-ribbon]');
+if (ribbon) {
+    const strip = ribbon.firstElementChild, { links, copies, pause } = runAround(ribbon, strip, 38);
+    const stops = links.map((link) => document.querySelector(link.hash));
+    let queued = 0, current = -1;
 
     const mark = () => {
         queued = 0;
@@ -302,9 +328,6 @@ if (ribbon) {
     const queue = () => { queued ||= requestAnimationFrame(mark); };
     addEventListener('scroll', queue, { passive: true });
     addEventListener('resize', queue);
-    document.addEventListener('visibilitychange', turn);
-    calm.addEventListener('change', turn);
-    turn();
     mark();
 }
 
