@@ -1,0 +1,16 @@
+{
+    // Relay of the chat (see README.md). Secrets are set with "wrangler secret put", never written here.
+    "name": "safyron-relay",
+    "main": "worker.js",
+    "compatibility_date": "2026-12-01",
+    "durable_objects": { "bindings": [{ "name": "DESK", "class_name": "Desk" }] },
+    "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Desk"] }],
+    "vars": {
+        // addresses of the site allowed to use the relay, separated by commas
+        "ORIGINS": "https://safyron-engineering.com,https://www.safyron-engineering.com,https://ammar87ashraf-jpg.github.io",
+        // approved WhatsApp template with two values: visitor number, question
+        "TEMPLATE": "",
+        "TEMPLATE_LANGUAGE": "fr",
+        "DAILY_LIMIT": "200"
+    }
+}

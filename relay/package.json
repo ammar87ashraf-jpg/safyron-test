@@ -1,0 +1,30 @@
+{
+  "name": "safyron-relay",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "SPECIALIST": {
+        "description": "Numéro WhatsApp qui reçoit les questions, avec l'indicatif du pays, chiffres seulement."
+      },
+      "PHONE_NUMBER_ID": {
+        "description": "Meta > API Setup : « Phone number ID » du numéro d'envoi."
+      },
+      "WHATSAPP_TOKEN": {
+        "description": "Jeton permanent de l'utilisateur système Meta."
+      },
+      "APP_SECRET": {
+        "description": "Meta > App settings > Basic : « App secret »."
+      },
+      "VERIFY_TOKEN": {
+        "description": "Un mot de passe au choix. Le même sera demandé par Meta pour le webhook."
+      }
+    }
+  }
+}
