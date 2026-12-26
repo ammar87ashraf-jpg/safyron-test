@@ -168,7 +168,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=e01390ba45').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -248,7 +248,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=e01390ba45').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -268,7 +268,7 @@ function runAround(bar, strip, speed) {                                 // pixel
     const pause = (seconds) => { wait = Math.max(wait, performance.now() + seconds * 1000); };
     function run(now) {
         frame = requestAnimationFrame(run);
-        const dt = Math.min(0.05, (now - last) / 1000);
+        const dt = Math.min(0.3, (now - last) / 1000);              // keeps its speed on a slow device
         last = now;
         if (held || now < wait) { at = Math.abs(strip.scrollLeft); return; }
         at += speed * dt;
@@ -297,7 +297,7 @@ function runAround(bar, strip, speed) {                                 // pixel
 const newsBar = document.querySelector('[data-news]');
 if (newsBar) {
     const button = newsBar.querySelector('[data-news-pause]'), labels = [button.getAttribute('aria-label'), button.dataset.play];
-    const { stop } = runAround(newsBar, newsBar.querySelector('div'), 44);
+    const { stop } = runAround(newsBar, newsBar.querySelector('div'), 58);
     let stopped = false;
     const show = () => { button.hidden = calm.matches; };
     button.addEventListener('click', () => { stopped = !stopped; stop(stopped); newsBar.toggleAttribute('data-stopped', stopped); button.setAttribute('aria-label', labels[+stopped]); });
@@ -398,7 +398,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js'));
+                ({ startScene } = await import('./scene3d.js?v=e01390ba45'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';

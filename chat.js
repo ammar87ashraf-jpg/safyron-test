@@ -108,7 +108,7 @@ export async function startChat(panel, mascot) {
     /* The chat can speak another language than the page: the visitor picks it, or simply writes in it. */
     async function speak(next) {
         if (next === lang) return;
-        loaded[next] ||= fetch(new URL(`assets/chat-${next}.json`, import.meta.url)).then((response) => {
+        loaded[next] ||= fetch(new URL(`assets/chat-${next}.json` + new URL(import.meta.url).search, import.meta.url)).then((response) => {
             if (!response.ok) throw new Error('Chat answers unavailable');
             return response.json();
         }).then((data) => ({ ...data, search: createSearch(data.entries, next) })).catch((error) => { delete loaded[next]; throw error; });
