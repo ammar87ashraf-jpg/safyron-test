@@ -39,7 +39,7 @@ function followMascot(root, section) {
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
     const store = { get: () => { try { return sessionStorage.getItem('mascot'); } catch { return null; } },
         set: (value) => { try { sessionStorage.setItem('mascot', value); } catch { /* private mode */ } } };
-    let current = null, x = 0, timer = 0, hide = 0, idle = 0, notes = 0, reading = false, turn = 0, lesson = 0, away = false;
+    let guest = false, current = null, x = 0, timer = 0, hide = 0, idle = 0, notes = 0, reading = false, turn = 0, lesson = 0, away = false;
 
     const closed = () => root.hasAttribute('data-closed'), chatting = () => root.hasAttribute('data-chatting');
     const width = () => document.documentElement.clientWidth;
@@ -167,8 +167,28 @@ function followMascot(root, section) {
             }
         });
     }
+    /* The expert leaves and the specialist takes his place, or the other way round. */
+    const still = toggle.querySelector('img'), portraits = { expert: still.src, specialist: still.src.replace('mascot.webp', 'specialist.webp') };
+    function cast(name) {
+        guest = name === 'specialist';
+        root.toggleAttribute('data-guest', guest);
+        still.src = portraits[name];
+        root.dispatchEvent(new CustomEvent('cast', { detail: name }));
+    }
+    function relay(name, then) {
+        const door = document.dir === 'rtl' ? -walker.offsetWidth - 10 : width() + 10;
+        clearTimeout(notes); notes = 0;
+        root.setAttribute('data-passing', '');               // on a phone they are seen above the chat
+        root.removeAttribute('data-talking');
+        walkTo(door, () => {
+            cast(name);
+            walkTo(home(), () => { act('smile'); then?.(); after(1.6, () => { act(); if (!guest) root.removeAttribute('data-passing'); }); });
+        });
+    }
     root.addEventListener('expert', ({ detail }) => {
         clearTimeout(hide); clearTimeout(idle);
+        if (detail === 'specialist') { if (!guest) relay('specialist', () => root.dispatchEvent(new CustomEvent('specialist-here'))); return; }
+        if (detail === 'expert-back') { if (guest) relay('expert'); return; }
         if (detail === 'open') {
             clearTimeout(timer);
             away = false;
@@ -181,6 +201,8 @@ function followMascot(root, section) {
             // the visitor has finished with him: he stops and waits to be called
             clearTimeout(notes); notes = 0;
             root.removeAttribute('data-chatting');
+            root.removeAttribute('data-passing');
+            if (guest) cast('expert');
             open(false);
         } else {
             clearTimeout(notes); notes = 0;

@@ -60,7 +60,7 @@ export function createSearch(entries, lang) {
     for (const weights of index) for (const [word, weight] of weights) if (weight > 0.5) rare.set(word, (rare.get(word) || 0) + 1);
     const value = (word) => Math.log(1 + entries.length / (rare.get(word) || 1.5));
     /* best entries first; `score` is the share of the question that the entry covers */
-    return (question) => {
+    return (question, loose = false) => {
         const asked = [...new Set(words(question, lang))];
         const total = asked.reduce((sum, word) => sum + value(word), 0) || 1;
         return entries.map((entry, i) => {
@@ -72,7 +72,7 @@ export function createSearch(entries, lang) {
                 if (best > 0.5) strong += 1;
             }
             return { entry, strong, score: sum / total * (entry.kind === 'broad' ? 0.85 : 1) };
-        }).filter((hit) => hit.strong && hit.score >= (hit.strong > 1 ? 0.34 : 0.5)).sort((a, b) => b.score - a.score);
+        }).filter((hit) => hit.strong && (loose || hit.score >= (hit.strong > 1 ? 0.34 : 0.5))).sort((a, b) => b.score - a.score);
     };
 }
 
@@ -119,6 +119,7 @@ export async function startChat(panel, mascot) {
         panel.lang = lang;
         panel.dir = lang === 'ar' ? 'rtl' : 'ltr';
         for (const element of panel.querySelectorAll('[data-t]')) element.textContent = t[element.dataset.t];
+        if (panel.hasAttribute('data-guest')) heading();
         panel.setAttribute('aria-label', t.title);
         log.setAttribute('aria-label', t.log);
         input.placeholder = t.placeholder;
@@ -178,25 +179,63 @@ export async function startChat(panel, mascot) {
         }
         mascot.dispatchEvent(new CustomEvent('expert', { detail: 'answer' }));
     }
-    /* A question without a sure answer goes to a specialist through the relay; the answer
-       is shown here. Once the specialist has written, the conversation stays with them. */
-    const remember = (value) => { try { sessionStorage.setItem('specialist', JSON.stringify(value)); } catch { /* private mode */ } };
-    let talk = null, timer;
-    try { talk = JSON.parse(sessionStorage.getItem('specialist')); } catch { /* private mode */ }
+    /* A question without a sure answer goes to a specialist through the relay. When the
+       specialist writes, the expert gives up his place to a second character who speaks for
+       them, and the conversation stays there. After 30 seconds without a reply, the expert
+       asks for a number or an e-mail, which goes to the specialist too. */
+    const PATIENCE = 30e3, remember = () => { try { sessionStorage.setItem('specialist', JSON.stringify(talk)); } catch { /* private mode */ } };
     const typingDots = () => make('span', { class: 'chat-typing', 'aria-hidden': 'true' }, make('i'), make('i'), make('i'));
-    const answered = () => talk?.answered && Date.now() - talk.last < 20 * 60e3;
+    const answered = () => Boolean(talk?.answered) && Date.now() - talk.last < 20 * 60e3;
+    const testing = meeting.relay === 'test';
+    let talk = null, timer, dots, guest = false, arriving = null, tries = 0;
+    try { talk = JSON.parse(sessionStorage.getItem('specialist')); } catch { /* private mode */ }
+    const send = async (data) => {
+        const reply = await fetch(meeting.relay + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: talk.id, lang, ...data }) });
+        if (!reply.ok) throw new Error('Relay answered ' + reply.status);
+    };
+    const speciality = () => t.specialists[talk?.page] || t.specialist;
+    function heading() {
+        panel.querySelector('[data-t=title]').textContent = guest ? speciality() : t.title;
+        panel.toggleAttribute('data-guest', guest);
+    }
+    /* the second character walks in; the answer never waits more than five seconds for him */
+    function welcomeGuest() {
+        if (guest) return Promise.resolve();
+        return arriving ||= new Promise((resolve) => {
+            say('expert', text(t.handover));
+            const here = () => { guest = true; arriving = null; heading(); resolve(); };
+            mascot.addEventListener('specialist-here', here, { once: true });
+            setTimeout(() => { if (arriving) { mascot.removeEventListener('specialist-here', here); here(); } }, 5000);
+            mascot.dispatchEvent(new CustomEvent('expert', { detail: 'specialist' }));
+        });
+    }
+    function dismissGuest() {
+        if (!guest) return;
+        guest = false;
+        heading();
+        mascot.dispatchEvent(new CustomEvent('expert', { detail: 'expert-back' }));
+    }
+    async function specialistSays(words) {
+        dots?.remove(); dots = null;
+        await welcomeGuest();
+        say('expert from-specialist', make('p', { class: 'chat-who' }, speciality()), text(words));
+        mascot.dispatchEvent(new CustomEvent('expert', { detail: 'answer' }));
+    }
     async function callSpecialist(question) {
-        const following = answered(), notice = following ? null : say('expert', text(t.calling), typingDots());
-        const dots = notice?.querySelector('.chat-typing');
-        if (meeting.relay === 'test') {
-            setTimeout(() => { dots?.remove(); say('expert', text(t.callingTest), contact()); }, 2500);
+        const following = answered();
+        talk ||= { id: crypto.randomUUID(), after: 0 };
+        if (!following) {
+            talk.page = search(question, true)[0]?.entry.page;
+            dots = say('expert', text(t.calling), typingDots()).querySelector('.chat-typing');
+        }
+        if (testing) {
+            tries += 1;
+            talk.last = Date.now();
+            if (tries % 2) setTimeout(() => specialistSays(t.demo), 3000);
+            else { dismissGuest(); listen(); }
             return;
         }
-        talk ||= { id: crypto.randomUUID(), after: 0 };
-        try {
-            const reply = await fetch(meeting.relay + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: talk.id, lang, question }) });
-            if (!reply.ok) throw new Error('Relay answered ' + reply.status);
-        } catch (error) {
+        try { await send({ question }); } catch (error) {
             console.error(error);
             dots?.remove();
             say('expert', text(t.absent), contact());
@@ -204,30 +243,50 @@ export async function startChat(panel, mascot) {
         }
         if (following) say('note', text(t.forwarded));
         talk.last = Date.now();
-        remember(talk);
-        listen(dots);
+        remember();
+        listen(following);
     }
-    function listen(dots) {
+    function askForContact() {
+        const field = make('input', { name: 'reach', type: 'text', required: true, maxlength: '120', autocomplete: 'email', placeholder: t.reach, 'aria-label': t.reach });
+        const status = make('p', { role: 'status', class: 'chat-note' }, t.reachUse, ' ', link('privacy'));
+        const leave = make('button', { type: 'submit', class: 'chat-choice is-main' }, t.leave);
+        const box = make('form', { class: 'chat-reach', novalidate: true }, field, leave, status);
+        box.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const value = field.value.trim(), digits = value.replace(/[^0-9٠-٩]/g, '').length;
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) && !(digits >= 8 && digits <= 15 && /^[+\d\s().\/٠-٩-]+$/.test(value))) { status.textContent = t.reachWrong; field.focus(); return; }
+            leave.disabled = true;
+            try { if (!testing) await send({ question: value, reach: true }); } catch (error) {
+                console.error(error);
+                status.textContent = t.failed;
+                leave.disabled = false;
+                return;
+            }
+            box.replaceWith(text(testing ? t.callingTest : t.reachDone));
+            mascot.dispatchEvent(new CustomEvent('expert', { detail: 'done' }));
+        });
+        say('expert', text(t.waiting), box);
+        mascot.dispatchEvent(new CustomEvent('expert', { detail: 'answer' }));
+    }
+    function listen(told = false) {
         clearTimeout(timer);
-        let told = !dots;
         const look = async () => {
             const quiet = Date.now() - talk.last;
-            if (quiet > 30 * 60e3) { dots?.remove(); return; }
-            if (!document.hidden) try {
+            if (quiet > 30 * 60e3) { dismissGuest(); return; }
+            if (!testing && !document.hidden) try {
                 const reply = await fetch(`${meeting.relay}/replies?id=${talk.id}&after=${talk.after}`);
                 const { replies } = reply.ok ? await reply.json() : { replies: [] };
                 for (const words of replies) {
-                    dots?.remove();
                     told = true;
-                    say('expert from-specialist', make('p', { class: 'chat-who' }, t.specialist), text(words));
                     Object.assign(talk, { after: talk.after + 1, last: Date.now(), answered: true });
-                    remember(talk);
-                    mascot.dispatchEvent(new CustomEvent('expert', { detail: 'answer' }));
+                    remember();
+                    await specialistSays(words);
                 }
             } catch (error) { console.error('Relay unreachable', error); }
-            if (!told && quiet > 2 * 60e3) { told = true; dots?.remove(); say('expert', text(t.waiting), contact()); }
+            if (!told && Date.now() - talk.last >= PATIENCE) { told = true; dots?.remove(); askForContact(); }
+            if (testing && told) return;
             // often at first, then less and less
-            timer = setTimeout(look, quiet < 3 * 60e3 ? 3000 : 10000);
+            timer = setTimeout(look, quiet < 3 * 60e3 ? 2500 : 10000);
         };
         timer = setTimeout(look, 1500);
     }
@@ -344,7 +403,7 @@ export async function startChat(panel, mascot) {
         mascot.dispatchEvent(new CustomEvent('expert', { detail: 'open' }));
         if (!log.childElementCount) {
             welcome();
-            if (talk && meeting.relay && Date.now() - talk.last < 30 * 60e3) listen();
+            if (talk && meeting.relay && Date.now() - talk.last < 30 * 60e3) listen(true);
         }
         if (mode === 'meeting') showMeeting();
         else if (matchMedia('(hover: hover)').matches) input.focus();
@@ -352,6 +411,9 @@ export async function startChat(panel, mascot) {
     }
     function close() {
         panel.hidden = true;
+        guest = false;
+        arriving = null;
+        heading();
         mascot.dispatchEvent(new CustomEvent('expert', { detail: 'close' }));
         // the bubble may be closed by now: he keeps the focus instead
         if (opener?.checkVisibility({ visibilityProperty: true })) opener.focus();

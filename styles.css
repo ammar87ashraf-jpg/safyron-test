@@ -662,6 +662,10 @@ body { padding-bottom: calc(var(--contact-bar) + env(safe-area-inset-bottom)); }
 .chat-choices, .chat-related { display: flex; flex-wrap: wrap; gap: 6px; }
 .chat-related { flex-direction: column; align-items: flex-start; }
 .chat-message .chat-who { color: var(--accent); font-size: .83rem; font-weight: 750; }
+.chat[data-guest] .chat-face { background-image: url("./assets/specialist.webp"); }
+.chat-reach { display: flex; flex-wrap: wrap; gap: 6px; }
+.chat-reach input { flex: 1 1 150px; min-width: 0; min-height: 42px; padding: 6px 12px; border: 1px solid var(--control-border); border-radius: 12px; color: var(--text); background: var(--field, var(--panel)); font: inherit; }
+.chat-reach .chat-note { flex-basis: 100%; }
 .chat-message.from-note { margin-inline-start: auto; padding: 0 6px; color: var(--muted); background: none; font-size: .78rem; }
 .chat-escalate { padding: 4px 0; border: 0; color: var(--accent); background: none; font-size: .83rem; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .from-specialist { white-space: pre-line; border-inline-start: 3px solid var(--action-fill); }
@@ -702,6 +706,9 @@ body { padding-bottom: calc(var(--contact-bar) + env(safe-area-inset-bottom)); }
     .chat { right: 0; bottom: var(--keyboard, 0px); width: 100%; height: min(44dvh, 100dvh - var(--keyboard, 0px) - 56px); min-height: min(300px, 100dvh - var(--keyboard, 0px) - 8px); border-width: 1px 0 0; border-radius: 18px 18px 0 0; }
     .chat:has(.chat-meeting) { height: min(66dvh, 100dvh - var(--keyboard, 0px) - 56px); }
     .mascot[data-chatting] .mascot-walker { visibility: hidden; }
+    /* the specialist, and the change of person, are seen standing on the top edge of the chat */
+    .mascot[data-chatting][data-passing] .mascot-walker { visibility: visible; bottom: calc(max(min(44dvh, 100dvh - var(--keyboard, 0px) - 56px), min(300px, 100dvh - var(--keyboard, 0px) - 8px)) + var(--keyboard, 0px) - 1px); }
+    .mascot[data-chatting][data-passing]:has(.chat-meeting) .mascot-walker { visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) { .chat-typing i { animation: none; } }
 .mascot-close { position: absolute; top: 0; right: 0; width: 40px; height: 40px; border: 0; color: var(--muted); background: none; font-size: 1.3rem; line-height: 1; cursor: pointer; }
