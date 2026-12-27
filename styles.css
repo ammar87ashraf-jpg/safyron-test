@@ -256,7 +256,7 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .layers-shield a:hover .layer-ring, .layers-shield a:focus-visible .layer-ring { fill: color-mix(in srgb, var(--tone) 42%, var(--bg)); }
 @media (max-width: 760px) {
     .layers-grid { grid-template-columns: 1fr; }
-    .layers-shield { max-width: 250px; margin-inline: auto; }
+    .shield3d { max-width: 250px; margin-inline: auto; }
 }
 .trust { border-block: 1px solid var(--line); background: var(--panel); }
 .trust .wrap { display: flex; gap: clamp(16px, 6vw, 100px); align-items: center; justify-content: center; min-height: 68px; font: 700 clamp(1rem, 2vw, 1.25rem) var(--heading); }
@@ -1070,3 +1070,18 @@ body { padding-bottom: var(--dock); }
 [dir="rtl"] .lesson-history { border-radius: 8px 0 0 8px; }
 .lesson-history b, .lesson-sources b { margin-inline-end: 6px; } .lesson-sources, .lesson-date { font-size: .82rem; opacity: .85; }
 .table-wrap { overflow-x: auto; } .table-wrap table { border-collapse: collapse; font-size: .88rem; } .table-wrap th, .table-wrap td { padding: 6px 10px; border: 1px solid var(--line); text-align: start; }
+/* the shield of the three layers is a solid object that turns: the layers on its face, the S of the logo on its back.
+   It is drawn in vectors, so it stays sharp on any screen, and only its transform moves. */
+.shield3d { position: relative; width: 100%; aspect-ratio: 240 / 244; perspective: 1100px; }
+.shield3d::after { content: ""; position: absolute; inset: auto 18% -7%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #0007, #0000); }
+.shield-turn { position: absolute; inset: 0; transform-style: preserve-3d; animation: shield-turn 18s cubic-bezier(.5, 0, .25, 1) infinite; }
+.shield-turn > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.shield-turn .layers-shield { transform: translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.shield-back { transform: rotateY(180deg) translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.shield-slice { transform: translateZ(calc((var(--i) - 3) * 2.6px)); pointer-events: none; }
+.shield-slice path { fill: #0a2550; stroke: #c9631f; stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+[data-theme="light"] .shield-slice path { fill: #1b4a8f; }
+.shield3d:hover .shield-turn, .shield3d:focus-within .shield-turn { animation-play-state: paused; }
+@keyframes shield-turn { 0% { transform: rotateY(-16deg); } 22% { transform: rotateY(16deg); } 44% { transform: rotateY(-8deg); } 56% { transform: rotateY(180deg); } 66% { transform: rotateY(164deg); } 80% { transform: rotateY(196deg); } 90% { transform: rotateY(180deg); } 100% { transform: rotateY(344deg); } }
+@media (prefers-reduced-motion: reduce) { .shield-turn { animation: none; } }
+@media print { .shield-turn { animation: none; } }
