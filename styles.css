@@ -700,6 +700,11 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .scene-card-close { position: absolute; top: 2px; right: 2px; width: 44px; height: 44px; border: 0; color: #f4f6fa; background: none; font-size: 1.4rem; line-height: 1; cursor: pointer; }
 .studies[data-card-open] figcaption { visibility: hidden; }
 .studies[data-scene="ready"][data-paused]:not([data-card-open]) .scene-hint { display: block; position: absolute; left: 50%; top: 12%; translate: -50% 0; width: max-content; max-width: 62%; margin: 0; padding: 7px 14px; border-radius: 999px; color: #f4f6fa; background: #08111fe0; font-size: .84rem; text-align: center; pointer-events: none; }
+/* A very small note in the corner of the picture, only where a mouse can explore the scene. */
+.scene-tip { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .studies[data-scene="ready"]:not([data-paused]) .scene-tip { display: block; position: absolute; top: 16px; inset-inline-start: 18px; margin: 0; padding: 2px 9px; border-radius: 999px; color: #f4f6fa; background: #08111fb8; font-size: .68rem; letter-spacing: .02em; pointer-events: none; }
+}
 .studies[data-scene="ready"] #scene3d { cursor: pointer; touch-action: pan-y; }
 .studies[data-scene="ready"][data-paused] #scene3d { cursor: grab; }
 @media (prefers-reduced-motion: no-preference) {
