@@ -939,9 +939,6 @@ body { padding-bottom: var(--dock); }
 /* the film runs from one edge of the window to the other, with no frame, and scrolls with the page */
 .pv-screen { position: relative; width: 100vw; margin: 24px 0 0; margin-inline-start: calc(50% - 50vw); aspect-ratio: 8 / 5; max-height: 82vh; background: #050b16; }
 .pv-dock { position: absolute; inset: 0; }
-.pv-controls { position: absolute; inset-inline-end: 12px; top: 10px; display: flex; gap: 6px; }
-.pv-controls button { min-height: 36px; padding: 0 12px; border: 1px solid #526981; border-radius: 6px; color: #f4f6fa; background: #08111fe0; font: 700 .8rem var(--heading); cursor: pointer; }
-.pv-controls button:hover { color: #ff9a53; }
 .pv-controls [aria-pressed="true"] .when-off, .pv-controls [aria-pressed="false"] .when-on { display: none; }
 .pv-below .layer .pv-group { margin-top: 12px; }
 .pv-film { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
@@ -971,7 +968,7 @@ body { padding-bottom: var(--dock); }
 .pv-folds { --layer: var(--accent); } .pv-folds .pv-study { margin: 10px 0 0; background: var(--panel); }
 .pv-fold { padding: 2px 14px 14px; } .pv-fold p { margin: 0 0 8px; } .pv-fold ul { margin: 0; padding-inline-start: 20px; }
 .pv-study, .pv-layer, #apres, #investigation, #pourquoi { scroll-margin-top: calc(var(--pinned, 80px) + 12px); }
-.pv-welcome { position: absolute; inset: auto 0 0; display: grid; gap: 4px; justify-items: center; padding: 26px 54px 12px; text-align: center; color: #fff; background: linear-gradient(#0000, #050b1699 55%); text-shadow: 0 0 10px #ffd9a866, 0 0 2px #fff8, 0 1px 3px #000c; pointer-events: none; transition: opacity .6s; }
+.pv-welcome { position: absolute; inset: auto 0 0; display: grid; gap: 4px; justify-items: center; padding: 26px 16px 12px; text-align: center; color: #fff; background: linear-gradient(#0000, #050b1699 55%); text-shadow: 0 0 10px #ffd9a866, 0 0 2px #fff8, 0 1px 3px #000c; pointer-events: none; transition: opacity .6s; }
 .pv-welcome strong { font: 800 clamp(1.15rem, 3.2vw, 2.4rem)/1.2 var(--heading); }
 .pv-welcome span { font-size: clamp(.82rem, 1.6vw, 1.15rem); max-width: 46ch; }
 .pv-welcome.gone { opacity: 0; }
@@ -1033,15 +1030,13 @@ body { padding-bottom: var(--dock); }
 .tip-card h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 1rem; }
 .tip-card h3 i { font-style: normal; font-size: 1.3rem; }
 .tip-card .content-list, .tip-one .content-list { margin: 0; }
-.pv-sound { position: absolute; inset-inline-end: 10px; bottom: 10px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: #08111fb8; cursor: pointer; }
-.pv-sound svg { width: 20px; height: 20px; }
 .pv-sound[aria-pressed="true"] .when-off, .pv-sound[aria-pressed="false"] .when-on { display: none; }
 .pv-line span { transition: color .2s; } .pv-line .said { color: var(--accent); }
 .pv-film { cursor: zoom-in; } .pv-open .pv-film { cursor: zoom-out; object-fit: contain; }
 .pv-shade, .pv-close { display: none; }
 .pv-open .pv-shade { display: block; position: fixed; z-index: 60; inset: 0; background: #020610e6; }
 .pv-open .pv-dock { position: fixed; z-index: 61; inset: 0; margin: auto; width: min(100vw, 152vh); height: min(62.5vw, 95vh); }
-.pv-open .pv-close { display: grid; place-items: center; position: absolute; inset-inline-start: 10px; top: 10px; width: 38px; height: 38px; border: 0; border-radius: 50%; color: #fff; background: #08111fd0; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.pv-open .pv-close { display: grid; place-items: center; position: absolute; inset-inline-end: 10px; top: 10px; width: 38px; height: 38px; border: 0; border-radius: 50%; color: #fff; background: #08111fd0; font-size: 1.5rem; line-height: 1; cursor: pointer; }
 .pv-open { overflow: hidden; }
 /* contact page: the three free ways to talk to an expert */
 .way-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 14px; margin-block: 20px; }
@@ -1074,7 +1069,7 @@ body { padding-bottom: var(--dock); }
    It is drawn in vectors, so it stays sharp on any screen, and only its transform moves. */
 .shield3d { position: relative; width: 100%; aspect-ratio: 240 / 244; perspective: 1100px; }
 .shield3d::after { content: ""; position: absolute; inset: auto 18% -7%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #0007, #0000); }
-.shield-turn { position: absolute; inset: 0; transform-style: preserve-3d; animation: shield-turn 20s cubic-bezier(.5, 0, .25, 1) infinite; }
+.shield-turn { position: absolute; inset: 0; transform-style: preserve-3d; animation: shield-turn 22s cubic-bezier(.5, 0, .25, 1) infinite; }
 .shield-turn > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .shield-turn .layers-shield { transform: translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .shield-back { transform: rotateY(180deg) translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
@@ -1082,6 +1077,33 @@ body { padding-bottom: var(--dock); }
 .shield-slice path { fill: #0a2550; stroke: #c9631f; stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 [data-theme="light"] .shield-slice path { fill: #1b4a8f; }
 .shield3d:hover .shield-turn, .shield3d:focus-within .shield-turn { animation-play-state: paused; }
-@keyframes shield-turn { 0% { transform: rotateY(-16deg); } 26% { transform: rotateY(16deg); } 52% { transform: rotateY(-12deg); } 76% { transform: rotateY(10deg); } 84% { transform: rotateY(180deg); } 92% { transform: rotateY(180deg); } 100% { transform: rotateY(344deg); } }
+@keyframes shield-turn { 0% { transform: rotateY(-14deg); } 20% { transform: rotateY(14deg); } 40% { transform: rotateY(-10deg); } 54% { transform: rotateY(8deg); } 62% { transform: rotateY(180deg); } 72% { transform: rotateY(168deg); } 82% { transform: rotateY(192deg); } 90% { transform: rotateY(180deg); } 100% { transform: rotateY(346deg); } }
 @media (prefers-reduced-motion: reduce) { .shield-turn { animation: none; } }
 @media print { .shield-turn { animation: none; } }
+/* film: sound and pause are two small round icons in the top corner on the side where the page starts,
+   away from the expert (bottom), from the side tabs (other side) and from the welcome words (bottom) */
+.pv-controls { position: absolute; inset-inline-start: 10px; top: 10px; display: flex; gap: 8px; }
+.pv-round { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; color: #fff; background: #08111fb8; cursor: pointer; }
+.pv-round:hover, .pv-round:focus-visible { color: #ff9a53; }
+.pv-round svg { width: 20px; height: 20px; }
+/* phone header on one line: logo at the start, then languages, contact and three icons of the same size, evenly spread */
+@media (max-width: 640px) {
+    .site-bar, .site-bar.wrap { flex-wrap: wrap; align-items: center; gap: 0 6px; width: calc(100% - 20px); }
+    .site-bar .brand { order: 0; } .site-bar .brand img { width: clamp(80px, 23vw, 118px); }
+    .site-bar .header-actions { order: 1; flex: 1 1 0; min-width: 0; justify-content: space-between; gap: 2px; margin-inline-start: clamp(2px, 2vw, 14px); }
+    .site-bar .site-nav { order: 2; }
+    .header-actions .menu-toggle, .header-actions .theme-toggle { min-width: 36px; min-height: 36px; width: 36px; height: 36px; }
+    .header-actions .theme-toggle span, .header-actions .menu-toggle span { font-size: 1.1rem; }
+    .header-actions .locale { min-width: 28px; min-height: 36px; }
+    .header-actions .nav-contact { min-height: 36px; padding: 0 9px; font-size: .8rem; }
+}
+/* the shield looks like a war shield: steel rim with rivets, plates in relief, a little grain in the metal */
+.shield-turn .layer-ring { fill: color-mix(in srgb, var(--tone) 62%, #18202b); stroke: #0d1218; stroke-width: 1.2; }
+.shield-turn a:hover .layer-ring, .shield-turn a:focus-visible .layer-ring { fill: color-mix(in srgb, var(--tone) 82%, #18202b); }
+.layers:has(.layer[data-layer="0"]:hover) .shield-turn .layer-ring[data-layer="0"], .layers:has(.layer[data-layer="1"]:hover) .shield-turn .layer-ring[data-layer="1"], .layers:has(.layer[data-layer="2"]:hover) .shield-turn .layer-ring[data-layer="2"] { fill: color-mix(in srgb, var(--tone) 82%, #18202b); }
+.shield-turn .layers-shield text { fill: #fff; paint-order: stroke; stroke: #0b1016cc; stroke-width: 2.4px; stroke-linejoin: round; }
+.shield-slice path, [data-theme="light"] .shield-slice path { fill: #48525f; stroke: #9aa5b2; stroke-width: 2; }
+.lesson-door { display: grid; gap: 4px; margin: 10px 16px; padding: 14px 16px; border: 1px solid var(--control-border); border-radius: 12px; background: var(--raised); color: var(--text); text-decoration: none; }
+.lesson-door:hover, .lesson-door:focus-visible { border-color: var(--cat, var(--accent)); }
+.lesson-door b { font: 800 1.05rem var(--heading); } .lesson-door span { font-size: .9rem; } .lesson-door em { font-style: normal; font-weight: 700; font-size: .86rem; color: var(--accent); }
+.lesson-back { margin-block: 14px 0; font-weight: 700; }
