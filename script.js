@@ -332,7 +332,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=211d9d1a11').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=0193463718').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -424,7 +424,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=211d9d1a11')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=0193463718')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -583,7 +583,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=211d9d1a11'));
+                ({ startScene } = await import('./scene3d.js?v=0193463718'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -780,5 +780,52 @@ if (contact) {
                 status.focus();
             }
         });
+    }
+}
+
+/* Search of the whole site, in the language of the page: the list of passages is fetched at the first use. */
+{
+    const box = document.querySelector('[data-search]'), field = box?.querySelector('[data-search-input]');
+    if (box && typeof box.showModal === 'function') {
+        const list = box.querySelector('[data-search-results]'), status = box.querySelector('[data-search-status]');
+        // small letters, without accents nor Arabic vowel marks, so that "deluge" finds "Déluge"
+        const flat = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+        let entries = null, loading = null;
+        const load = () => loading ||= fetch(box.dataset.index).then((answer) => answer.ok ? answer.json() : Promise.reject()).then((rows) => { entries = rows.map((row) => ({ row, title: flat(row[0]), heading: flat(row[1]), text: flat(row[2]) })); })
+            .catch(() => { loading = null; status.textContent = status.dataset.fail; });
+        const escape = (text) => text.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+        const show = () => {
+            const words = flat(field.value).split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1);
+            list.replaceChildren();
+            if (!words.length) { status.textContent = status.dataset.hint; return; }
+            if (!entries) return;
+            const hits = [];
+            for (const entry of entries) {
+                let score = 0;
+                for (const word of words) {
+                    const here = (entry.heading.includes(word) ? 6 : 0) + (entry.title.includes(word) ? 3 : 0) + (entry.text.includes(word) ? 1 : 0);
+                    if (!here) { score = 0; break; }
+                    score += here;
+                }
+                if (score) hits.push([score, entry]);
+            }
+            hits.sort((a, b) => b[0] - a[0]);
+            status.textContent = hits.length ? '' : status.dataset.none;
+            for (const [, { row: [title, heading, text, address], text: plain }] of hits.slice(0, 14)) {
+                // the part of the text around the first word found; letters keep their place when accents go
+                const at = Math.max(0, plain.indexOf(words[0])), from = Math.max(0, text.lastIndexOf(' ', Math.max(0, at - 50)));
+                const part = (from ? '… ' : '') + text.slice(from, from + 170) + (text.length > from + 170 ? ' …' : '');
+                const item = document.createElement('li'), link = document.createElement('a');
+                link.href = box.dataset.base + address;
+                link.innerHTML = `<small>${escape(title)}</small><b>${escape(heading || title)}</b>${text ? `<span>${escape(part)}</span>` : ''}`;
+                item.append(link); list.append(item);
+            }
+        };
+        field.addEventListener('input', show);
+        for (const opener of document.querySelectorAll('[data-search-open]')) opener.addEventListener('click', () => { box.showModal(); field.focus(); show(); load().then(show); });
+        box.addEventListener('click', (event) => { if (event.target === box) box.close(); });
+        // a result on the page already open: the dialog closes and the page moves to it
+        list.addEventListener('click', (event) => { const link = event.target.closest('a'); if (!link) return; box.close();
+            if (link.pathname === location.pathname && link.hash) { event.preventDefault(); location.hash = link.hash; reveal(document.getElementById(decodeURIComponent(link.hash.slice(1)))); } });
     }
 }
