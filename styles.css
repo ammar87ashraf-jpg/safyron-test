@@ -1045,7 +1045,7 @@ body { padding-bottom: var(--dock); }
 .way-grid h3, .way-grid p { margin: 0; }
 .way-soon { padding: 3px 10px; border: 1px dashed var(--control-border); border-radius: 999px; font-style: normal; font-size: .8rem; font-weight: 700; opacity: .85; }
 /* search of the site: a magnifying glass in the header opens it */
-.search-open svg, .search form svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.search-open svg, .meet-open svg, .search form svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
 .search { width: min(680px, calc(100vw - 20px)); max-height: min(78vh, 720px); margin: calc(var(--header-height, 70px) + 8px) auto auto; padding: 0; border: 1px solid var(--control-border); border-radius: 14px; background: var(--panel); color: var(--text); overflow: hidden; }
 .search[open] { display: flex; flex-direction: column; }
 .search::backdrop { background: rgb(3 8 16 / .6); }
@@ -1111,17 +1111,8 @@ body { padding-bottom: var(--dock); }
 .shield-turn .layers-shield text { fill: #f3ead2; stroke: #1a1208; stroke-width: .5px; paint-order: stroke; font: 800 13.5px var(--heading); letter-spacing: .14em; text-anchor: middle; }
 .shield-turn .layers-shield .layer-heart { font-size: 17px; letter-spacing: .12em; }
 [dir="rtl"] .shield-turn .layers-shield text { letter-spacing: 0; font-size: 15px; } [dir="rtl"] .shield-turn .layers-shield .layer-heart { font-size: 19px; }
-/* the same shield, small, always turning in the header beside the magnifying glass */
-.shield-mini { flex: 0 0 auto; width: 30px; height: 31px; perspective: 160px; }
-.shield-mini > span { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; animation: shield-mini 7s linear infinite; }
-.shield-mini svg { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.shield-mini svg + svg { transform: rotateY(180deg); }
-@keyframes shield-mini { to { transform: rotateY(360deg); } }
-@media (prefers-reduced-motion: reduce) { .shield-mini > span { animation: none; } }
-@media print { .shield-mini { display: none; } }
 @media (max-width: 640px) {
     .site-bar .brand img { width: clamp(70px, 21vw, 112px); }
-    .shield-mini { width: 26px; height: 27px; }
     .header-actions .menu-toggle, .header-actions .theme-toggle { min-width: 33px; min-height: 33px; width: 33px; height: 33px; }
     .header-actions .locale { min-width: 24px; }
     .header-actions .nav-contact { padding: 0 7px; }
@@ -1138,3 +1129,4 @@ body { padding-bottom: var(--dock); }
 .pv-seek:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .pv-controls, .pv-seek { transition: opacity .35s; }
 .pv-open .pv-quiet .pv-controls, .pv-open .pv-quiet .pv-seek { opacity: 0; pointer-events: none; }
+.meet-open::before { content: none !important; }
