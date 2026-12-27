@@ -256,7 +256,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=648e5f3f01').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=8fc9bdfb88').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -337,7 +337,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=648e5f3f01').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=8fc9bdfb88').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -487,7 +487,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=648e5f3f01'));
+                ({ startScene } = await import('./scene3d.js?v=8fc9bdfb88'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -551,67 +551,67 @@ function followStudies(root) {
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !card.hidden) closeCard(true); });
     root.addEventListener('scenestep', () => closeCard(false));
 
-    /* A window in the middle of the page plays the whole film: one clip after another, each for as long as
-       its part of the commentary lasts, with a cross-fade between them. Two voices tell the story in turn. */
+    /* A window in the middle of the page plays the whole film: one continuous film with its commentary.
+       The page only follows it, to show the words being said and to let the visitor move from part to part. */
     const dialog = root.querySelector('[data-scene-dialog]');
     if (dialog?.showModal) {
-        const film = dialog.querySelector('[data-dialog-film]'), screens = [...film.querySelectorAll('video')], voice = film.querySelector('audio');
+        const film = dialog.querySelector('[data-dialog-film]'), movie = film.querySelector('video');
         const parts = JSON.parse(film.dataset.parts), line = film.querySelector('[data-film-line]'), count = film.querySelector('[data-film-count]');
-        const end = film.querySelector('[data-film-end]'), play = film.querySelector('[data-film-play]'), sound = film.querySelector('[data-film-sound]');
-        let playing = 0, front = 0, held = false, next = 0, turn = 0;
-        const stopped = () => play.getAttribute('aria-pressed') === 'true';
-        const hold = () => { held = !paused(); if (held) pause.click(); };
-        function show(index) {
-            clearTimeout(next);
-            playing = Math.max(0, Math.min(parts.length - 1, index));
-            const part = parts[playing], source = video.dataset.clips + part.clip + '.mp4';
-            // the new clip starts on the hidden screen, then comes forward
-            const mine = ++turn;
-            if (!screens[front].src.endsWith(source)) {
-                const back = screens[1 - front];
-                back.src = source;
-                back.play().catch(() => {});
-                back.addEventListener('playing', () => {
-                    if (mine !== turn || screens[front] === back) return;
-                    back.setAttribute('data-front', ''); screens[front].removeAttribute('data-front'); front = screens.indexOf(back);
-                }, { once: true });
-            } else if (screens[front].paused) screens[front].play().catch(() => {});
-            end.hidden = true;
-            line.textContent = part.text;
-            count.textContent = `${playing + 1} / ${parts.length}`;
-            voice.src = film.dataset.voices + String(playing).padStart(2, '0') + '.mp3';
-            play.setAttribute('aria-pressed', 'false');
-            // without sound, each part stays for the time it takes to read it
-            voice.play().catch((error) => { if (mine === turn && error.name !== 'AbortError') { clearTimeout(next); next = setTimeout(after, 2500 + part.text.length * 65); } });
+        const end = film.querySelector('[data-film-end]'), layers = film.querySelector('[data-film-layers]'), bar = film.querySelector('[data-film-bar]');
+        const play = film.querySelector('[data-film-play]'), sound = film.querySelector('[data-film-sound]');
+        let playing = -1, held = false;
+        const part = () => parts.reduce((found, each, index) => each.at <= movie.currentTime + 0.05 ? index : found, 0);
+        function follow() {
+            const now = part();
+            if (now !== playing) {
+                playing = now;
+                line.textContent = parts[now].text;
+                count.textContent = `${now + 1} / ${parts.length}`;
+            }
+            // the logo and the slogan close the film, over its last words
+            end.hidden = !(parts[now].clip === 'end' && movie.currentTime > parts[now].at + 4);
+            // the three layers are named over the opening, one word after the other
+            layers.hidden = parts[now].clip !== 'intro';
+            layers.dataset.shown = Math.min(3, 1 + Math.floor((movie.currentTime - 0.3) / 0.75));
+            if (movie.duration) bar.style.width = (100 * movie.currentTime / movie.duration).toFixed(2) + '%';
         }
-        function after() {
-            if (playing < parts.length - 1) show(playing + 1);
-            else { end.hidden = !parts[playing].end; play.setAttribute('aria-pressed', 'true'); for (const screen of screens) screen.pause(); }
-        }
-        voice.addEventListener('ended', () => { clearTimeout(next); next = setTimeout(after, 450); });
-        voice.addEventListener('error', () => { clearTimeout(next); next = setTimeout(after, 2500 + parts[playing].text.length * 65); });
-        play.addEventListener('click', () => {
-            if (stopped() && !end.hidden) { show(0); return; }
-            const stop = !stopped();
-            play.setAttribute('aria-pressed', String(stop));
-            if (stop) { clearTimeout(next); voice.pause(); for (const screen of screens) screen.pause(); }
-            else { screens[front].play().catch(() => {}); if (voice.ended) after(); else voice.play().catch(() => {}); }
+        const start = () => movie.play().catch(() => {
+            // a browser that refuses sound still plays the film, silent, with its words on screen
+            movie.muted = true;
+            sound.setAttribute('aria-pressed', 'true');
+            movie.play().catch(() => {});
         });
-        sound.addEventListener('click', () => { voice.muted = !voice.muted; sound.setAttribute('aria-pressed', String(voice.muted)); });
-        const openFilm = () => { if (dialog.open) return; hold(); dialog.showModal(); show(0); };
+        const go = (index) => { movie.currentTime = parts[Math.max(0, Math.min(parts.length - 1, index))].at; follow(); if (!movie.ended) start(); };
+        movie.addEventListener('timeupdate', follow);
+        for (const type of ['play', 'pause', 'ended']) movie.addEventListener(type, () => play.setAttribute('aria-pressed', String(movie.paused)));
+        play.addEventListener('click', () => {
+            if (movie.ended) movie.currentTime = 0;
+            if (movie.paused) start(); else movie.pause();
+        });
+        movie.addEventListener('click', () => play.click());
+        sound.addEventListener('click', () => { movie.muted = !movie.muted; sound.setAttribute('aria-pressed', String(movie.muted)); });
+        const openFilm = () => {
+            if (dialog.open) return;
+            held = !paused();
+            if (held) pause.click();
+            dialog.showModal();
+            if (!movie.src) movie.src = movie.dataset.src;
+            playing = -1;
+            follow();
+            start();
+        };
         root.querySelector('[data-scene-full]').addEventListener('click', openFilm);
         // a click on the picture, clip or live scene, opens the whole film
         video.addEventListener('click', openFilm);
         root.querySelector('.scene-stills').addEventListener('click', openFilm);
         root.addEventListener('scenefilm', openFilm);
-        film.querySelector('[data-film-prev]').addEventListener('click', () => show(playing - 1));
-        film.querySelector('[data-film-next]').addEventListener('click', () => show(playing + 1));
+        film.querySelector('[data-film-prev]').addEventListener('click', () => go(part() - 1));
+        film.querySelector('[data-film-next]').addEventListener('click', () => go(part() + 1));
         dialog.querySelector('[data-dialog-close]').addEventListener('click', () => dialog.close());
         dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
         dialog.addEventListener('close', () => {
-            clearTimeout(next);
-            voice.pause(); voice.removeAttribute('src');
-            for (const screen of screens) { screen.pause(); screen.removeAttribute('src'); screen.removeAttribute('data-front'); screen.load(); }
+            movie.pause();
+            if (movie.readyState) movie.currentTime = 0;
             if (held && paused()) pause.click();
             held = false;
         });
