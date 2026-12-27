@@ -31,7 +31,7 @@ oneAtATime([...document.querySelectorAll('.pv-part')]);
 oneAtATime([...document.querySelectorAll('.tip-cat')]);
 for (const group of document.querySelectorAll('.pv-folds')) oneAtATime([...group.querySelectorAll('.pv-study')]);
 for (const study of document.querySelectorAll('.pv-study')) {
-    study.addEventListener('toggle', () => { const clip = study.querySelector('video'); if (!clip) return; if (study.open) clip.play().catch(() => {}); else clip.pause(); });
+    study.addEventListener('toggle', () => { const clip = study.querySelector('video'); if (!clip) return; if (study.open && !clip.src) { clip.poster = clip.dataset.poster; clip.src = clip.dataset.src; } if (study.open) clip.play().catch(() => {}); else clip.pause(); });
 }
 
 const bigScreen = () => matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData;
@@ -41,20 +41,35 @@ const bigScreen = () => matchMedia('(min-width: 900px)').matches && !navigator.c
 const cover = document.querySelector('[data-pv-film]');
 if (cover) {
     const movie = cover.querySelector('video'), line = document.querySelector('[data-pv-line]');
-    const full = cover.querySelector('[data-pv-full]'), pause = cover.querySelector('[data-pv-pause]');
+    const sound = cover.querySelector('[data-pv-sound]'), pause = cover.querySelector('[data-pv-pause]');
     const parts = JSON.parse(cover.dataset.parts), welcome = cover.querySelector('[data-pv-welcome]');
-    let shown = -1;
-    movie.addEventListener('timeupdate', () => {
+    /* The words being said are written under the film and take colour as they are spoken. No voice gives its timing word
+       by word, so each word is placed by its share of the letters of its part. In Arabic the voice is English: a whole
+       sentence takes colour at a time. */
+    const bySentence = document.documentElement.lang === 'ar';
+    let shown = -1, pieces = [];
+    const write = (part) => {
+        const words = bySentence ? part.text.match(/[^.؟!]+[.؟!]*\s*/g) || [part.text] : part.text.split(/(?<=\s)/);
+        const total = part.text.length;
+        let before = 0;
+        pieces = words.map((word) => { const span = document.createElement('span'); span.textContent = word; const from = before / total; before += word.length; return { span, from }; });
+        line.replaceChildren(...pieces.map(({ span }) => span));
+    };
+    const follow = () => {
         const now = parts.reduce((found, each, index) => each.at <= movie.currentTime + 0.05 ? index : found, 0);
-        if (now !== shown) { shown = now; line.textContent = parts[now].text; }
-        // the words of welcome stay on the opening picture, and come back when the film is over
+        if (now !== shown) { shown = now; write(parts[now]); }
+        const spoken = (movie.currentTime - parts[now].at - 0.25) / parts[now].say;
+        for (const { span, from } of pieces) span.classList.toggle('said', spoken > from);
+        // the words of welcome stay on the first pictures, and come back when the film is over
         welcome.classList.toggle('gone', movie.currentTime > 3.2 && !movie.ended);
-    });
-    // "Full video" plays the film again from its first picture with its commentary; the same button then turns the sound off
-    full.addEventListener('click', () => {
-        if (movie.muted) { movie.muted = false; movie.currentTime = 0; movie.play().catch(() => {}); } else movie.muted = true;
-    });
-    movie.addEventListener('volumechange', () => full.setAttribute('aria-pressed', String(!movie.muted)));
+    };
+    movie.addEventListener('timeupdate', follow);
+    let frame = 0;
+    const run = () => { follow(); frame = movie.paused ? 0 : requestAnimationFrame(run); };
+    movie.addEventListener('playing', () => { if (!frame) run(); });
+    // the film starts silent; the small loudspeaker turns its voice on and off without starting it again
+    sound.addEventListener('click', () => { movie.muted = !movie.muted; if (movie.paused) movie.play().catch(() => {}); });
+    movie.addEventListener('volumechange', () => sound.setAttribute('aria-pressed', String(!movie.muted)));
     pause.addEventListener('click', () => { if (movie.paused) movie.play().catch(() => {}); else movie.pause(); });
     for (const kind of ['play', 'pause']) movie.addEventListener(kind, () => pause.setAttribute('aria-pressed', String(movie.paused)));
     // The film starts by itself. A phone that saves power or data can refuse that: the first touch starts it then.
@@ -66,11 +81,7 @@ if (cover) {
 
 }
 
-/* Tips page: the office of the expert, in 3D when the browser can draw it. Its links work without it. */
-const office = document.querySelector('[data-office]');
-if (office) import('./office3d.js?v=13d6a984cc').then(({ startOffice }) => startOffice(office)).then((scene) => { window.safyronOffice = scene; }).catch(() => office.setAttribute('data-office', 'off'));
-
-const studies = document.querySelector('#deluge');
+const studies = document.querySelector('#deluge') || document.querySelector('.homepage .layers');
 followMascot(document.querySelector('[data-mascot]'), studies);
 
 /* The expert lives along the bottom of the window. For each study he looks at the
@@ -307,7 +318,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=13d6a984cc').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=47d639f171').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -358,10 +369,11 @@ function followMascot(root, section) {
             hide = setTimeout(() => { act(); root.removeAttribute('data-talking'); }, 3200);
         }
     });
-    // on a small screen the bubble never stays in the way of the reading
+    // his bubble can step aside as soon as a small screen is scrolled; it is left on, so that he comments what is being read
+    const HIDE_ON_SCROLL = false;
     let read = scrollY;
     addEventListener('scroll', () => {
-        if (innerWidth >= 700 || root.hasAttribute('data-quiet')) { read = scrollY; return; }
+        if (!HIDE_ON_SCROLL || innerWidth >= 700 || root.hasAttribute('data-quiet')) { read = scrollY; return; }
         if (Math.abs(scrollY - read) < 60) return;
         root.setAttribute('data-quiet', '');
         root.removeAttribute('data-talking');
@@ -383,17 +395,27 @@ function followMascot(root, section) {
     });
     if (section) {
         section.addEventListener('scenestep', update);
-        new IntersectionObserver(([entry]) => { reading = entry.isIntersecting; update(); },
-            { rootMargin: '-45% 0px -45% 0px' }).observe(section.querySelector('.study-list'));
+        const list = section.querySelector('.study-list');
+        if (list) new IntersectionObserver(([entry]) => { reading = entry.isIntersecting; update(); }, { rootMargin: '-45% 0px -45% 0px' }).observe(list);
+        else {
+            // subjects under buttons: he speaks about the one that crosses the middle of the window, or that has just been opened
+            const about = (step) => { section.dataset.step = steps.indexOf(step); reading = true; update(); };
+            const seen = new IntersectionObserver((entries) => { for (const entry of entries) if (entry.isIntersecting) about(entry.target); }, { rootMargin: '-42% 0px -42% 0px' });
+            for (const step of steps) { seen.observe(step); step.addEventListener('toggle', () => { if (step.open) about(step); }); }
+            new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) { reading = false; update(); } }).observe(section);
+        }
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
+    // on the home page his model waits until the film has started, so that it does not slow the film down
+    const film = document.querySelector('.pv-film');
+    const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=13d6a984cc').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=47d639f171')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
 
-if (studies) followStudies(studies);
+if (studies?.id === 'deluge') followStudies(studies);
 
 /* A bar whose links run on their own, round and round. It stops as soon as the visitor
    points at it, touches it or moves it, and starts again a few seconds later. */
@@ -547,7 +569,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=13d6a984cc'));
+                ({ startScene } = await import('./scene3d.js?v=47d639f171'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
