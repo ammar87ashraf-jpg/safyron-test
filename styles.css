@@ -931,3 +931,18 @@ body { padding-bottom: var(--dock); }
     .news-bar button { width: 36px; }
     .news-bar div a { padding-inline: 12px; }
 }
+
+/* home page: parts closed under a button */
+.fold { display: none; }
+.folds .homepage .fold { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 56px; padding: 10px 20px; border: 1px solid var(--control-border); border-radius: 14px; background: var(--panel); color: var(--text); font: 800 clamp(1.05rem, 1.7vw, 1.35rem) var(--heading); text-align: start; cursor: pointer; }
+.folds .homepage .fold:hover, .folds .homepage .fold:focus-visible { border-color: var(--accent); }
+.folds .homepage .fold i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--action-fill); color: #fff; font: 800 1.2rem/1 var(--heading); }
+.folds .homepage .fold i::before { content: "+"; }
+.folds .homepage .fold[aria-expanded="true"] i::before { content: "−"; }
+.folds .homepage [data-fold]:not([data-open]) > :not(.fold) { display: none !important; }
+.folds .homepage [data-fold]:not([data-open]) { padding-block: 5px; margin-block: 0; min-height: 0; border: 0; }
+.folds .homepage [data-fold][data-open] > .fold { margin-bottom: 22px; }
+.folds .homepage [data-fold] [data-fold-title] { display: none; }
+.folds .homepage .studies > .fold { width: min(1200px, calc(100% - 80px)); margin-inline: auto; }
+.folds .homepage .studies:not([data-open]) { background: none; }
+@media (max-width: 760px) { .folds .homepage .studies > .fold { width: calc(100% - 36px); } }

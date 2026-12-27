@@ -21,6 +21,42 @@ function toggleMenu(open) {
     menuToggle.setAttribute('aria-expanded', String(open));
 }
 
+/* Home page: each part is closed under a button that carries its title, and opens on a click.
+   A link to something inside a closed part opens it first. Without this script every part is open. */
+const folds = [...document.querySelectorAll('.homepage [data-fold]')].map((part) => {
+    const title = part.querySelector('h2'), button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'fold';
+    button.setAttribute('aria-expanded', 'false');
+    button.innerHTML = '<span></span><i aria-hidden="true"></i>';
+    button.firstChild.textContent = title.textContent;
+    title.setAttribute('data-fold-title', '');
+    part.prepend(button);
+    const open = (state) => {
+        part.toggleAttribute('data-open', state);
+        button.setAttribute('aria-expanded', String(state));
+        // what is inside measures itself again now that it has a size
+        dispatchEvent(new Event('resize'));
+        dispatchEvent(new Event('scroll'));
+    };
+    button.addEventListener('click', () => open(!part.hasAttribute('data-open')));
+    return { part, open };
+});
+function unfold(hash) {
+    let target = null;
+    try { target = hash.length > 1 ? document.querySelector(hash) : null; } catch { /* not an address of this page */ }
+    const fold = target && folds.find(({ part }) => part.contains(target));
+    if (fold && !fold.part.hasAttribute('data-open')) fold.open(true);
+}
+if (folds.length) {
+    document.addEventListener('click', (event) => {
+        const link = event.target.closest?.('a[href^="#"]');
+        if (link) unfold(link.getAttribute('href'));
+    }, true);
+    addEventListener('hashchange', () => unfold(location.hash));
+    unfold(location.hash);
+}
+
 const studies = document.querySelector('#deluge');
 followMascot(document.querySelector('[data-mascot]'), studies);
 
@@ -256,7 +292,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=81c3b780af').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=5169e20521').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -337,7 +373,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=81c3b780af').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=5169e20521').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -405,7 +441,7 @@ if (ribbon) {
         queued = 0;
         const line = innerHeight * .55;
         let index = -1;
-        stops.forEach((stop, i) => { if (stop.getBoundingClientRect().top < line) index = i; });
+        stops.forEach((stop, i) => { if (stop.getClientRects().length && stop.getBoundingClientRect().top < line) index = i; });
         if (index === current) return;
         for (const list of [links, copies]) { list[current]?.removeAttribute('aria-current'); list[index]?.setAttribute('aria-current', 'location'); }
         current = index;
@@ -487,7 +523,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=81c3b780af'));
+                ({ startScene } = await import('./scene3d.js?v=5169e20521'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
