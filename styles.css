@@ -971,7 +971,7 @@ body { padding-bottom: var(--dock); }
 .pv-folds { --layer: var(--accent); } .pv-folds .pv-study { margin: 10px 0 0; background: var(--panel); }
 .pv-fold { padding: 2px 14px 14px; } .pv-fold p { margin: 0 0 8px; } .pv-fold ul { margin: 0; padding-inline-start: 20px; }
 .pv-study, .pv-layer, #apres, #investigation, #pourquoi { scroll-margin-top: calc(var(--pinned, 80px) + 12px); }
-.pv-welcome { position: absolute; inset: auto 0 18%; display: grid; gap: 6px; justify-items: center; padding: 14px 16px; text-align: center; color: #fff; background: linear-gradient(#0000, #050b16cc 30%, #050b16cc 70%, #0000); pointer-events: none; transition: opacity .6s; }
+.pv-welcome { position: absolute; inset: auto 0 0; display: grid; gap: 4px; justify-items: center; padding: 26px 54px 12px; text-align: center; color: #fff; background: linear-gradient(#0000, #050b1699 55%); text-shadow: 0 0 10px #ffd9a866, 0 0 2px #fff8, 0 1px 3px #000c; pointer-events: none; transition: opacity .6s; }
 .pv-welcome strong { font: 800 clamp(1.15rem, 3.2vw, 2.4rem)/1.2 var(--heading); }
 .pv-welcome span { font-size: clamp(.82rem, 1.6vw, 1.15rem); max-width: 46ch; }
 .pv-welcome.gone { opacity: 0; }
