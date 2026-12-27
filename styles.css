@@ -1126,3 +1126,6 @@ body { padding-bottom: var(--dock); }
     .header-actions .locale { min-width: 24px; }
     .header-actions .nav-contact { padding: 0 7px; }
 }
+/* courses: the "look back" box is dark blue in both themes, so everything in it is written in white */
+.fm .fm-hist, .fm .fm-hist :is(p, li, h3, h4, small, strong, em, figcaption, span) { color: #fff; }
+.fm .fm-hist a { color: #ffd0a8; }
