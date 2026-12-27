@@ -8,16 +8,16 @@
     <meta property="og:type" content="website"><meta property="og:title" content="Process safety and fire protection | SAFYRON"><meta property="og:description" content="HAZOP, hazard studies, fire protection, fire and gas detection, 3D piping and civil engineering for high-risk industrial and energy facilities.">
     <link rel="alternate" hreflang="fr" href="/safyron-test/fr/"><link rel="alternate" hreflang="en" href="/safyron-test/en/"><link rel="alternate" hreflang="ar" href="/safyron-test/ar/">
     <link rel="icon" href="/safyron-test/assets/favicon.png?v=2" type="image/png" sizes="64x64">
-    <script src="/safyron-test/theme.js?v=8f09a128ee"></script>
-    <link rel="stylesheet" href="/safyron-test/styles.css?v=8f09a128ee">
+    <script src="/safyron-test/theme.js?v=36e2cd809a"></script>
+    <link rel="stylesheet" href="/safyron-test/styles.css?v=36e2cd809a">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"SAFYRON ENGINEERING"}</script>
-    <script type="module" src="/safyron-test/script.js?v=8f09a128ee"></script>
+    <script type="module" src="/safyron-test/script.js?v=36e2cd809a"></script>
 </head>
 <body class="homepage preview">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
         <div class="site-bar wrap">
-            <a class="brand" href="/safyron-test/en/"><img class="logo-on-dark" src="/safyron-test/assets/safyron-logo.webp?v=8f09a128ee" alt="SAFYRON ENGINEERING" width="320" height="113"><img class="logo-on-light" src="/safyron-test/assets/safyron-logo-light.webp?v=8f09a128ee" alt="SAFYRON ENGINEERING" width="320" height="110"></a>
+            <a class="brand" href="/safyron-test/en/"><img class="logo-on-dark" src="/safyron-test/assets/safyron-logo.webp?v=36e2cd809a" alt="SAFYRON ENGINEERING" width="320" height="113"><img class="logo-on-light" src="/safyron-test/assets/safyron-logo-light.webp?v=36e2cd809a" alt="SAFYRON ENGINEERING" width="320" height="110"></a>
             <nav id="mobile-nav" class="site-nav" aria-label="Main navigation">
                 <a href="/safyron-test/en/expertise/">Expertise</a>
                 <a href="/safyron-test/en/industries/">Industries</a><a href="/safyron-test/en/tools/">Quick calculation</a><a href="/safyron-test/en/resources/">Frequently asked questions</a><a href="/safyron-test/en/about/">About</a>
@@ -26,6 +26,10 @@
                 <a class="locale" href="/safyron-test/fr/" lang="fr" hreflang="fr" aria-label="Lire en français">FR</a><a class="locale" href="/safyron-test/ar/" lang="ar" hreflang="ar" aria-label="اقرأ بالعربية">ع</a>
                 <a class="button nav-contact" href="/safyron-test/en/contact/">Contact</a>
                 <button class="theme-toggle search-open" type="button" data-search-open aria-label="Search the site" title="Search the site"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></button>
+                <span class="shield-mini" aria-hidden="true"><span>
+                    <svg viewBox="0 0 240 244"><path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="#8f9aa7"/><path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="var(--protect)" stroke="#0d1218" stroke-width="3" transform="translate(120 122) scale(0.9) translate(-120 -122)"/><path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="var(--detect)" stroke="#0d1218" stroke-width="3" transform="translate(120 122) scale(0.68) translate(-120 -122)"/><path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="var(--prevent)" stroke="#0d1218" stroke-width="3" transform="translate(120 122) scale(0.46) translate(-120 -122)"/></svg>
+                    <svg viewBox="0 0 240 244"><path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="#8f9aa7"/><path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="#0b2d60" transform="translate(120 122) scale(.9) translate(-120 -122)"/><image href="/safyron-test/assets/safyron-s.webp" x="58" y="34" width="124" height="166"/></svg>
+                </span></span>
                 <button class="theme-toggle" type="button" data-theme-toggle
                     data-light-label="Switch to light mode"
                     data-dark-label="Switch to dark mode" hidden>
@@ -79,13 +83,19 @@
                             <feDiffuseLighting in="soft" surfaceScale="4" diffuseConstant="1" lighting-color="#fff" result="shade"><feDistantLight azimuth="225" elevation="55"/></feDiffuseLighting>
                             <feComposite in="SourceGraphic" in2="shade" operator="arithmetic" k1="1.1" k2=".14" k3="0" k4="0" result="lit"/><feComposite in="lit" in2="SourceAlpha" operator="in" result="body"/>
                             <feMerge><feMergeNode in="body"/><feMergeNode in="shine"/></feMerge></filter>
+                        <filter id="shield-carve" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation=".7" result="soft"/>
+                            <feSpecularLighting in="soft" surfaceScale="3.2" specularConstant="1.1" specularExponent="22" lighting-color="#fff" result="light"><feDistantLight azimuth="225" elevation="42"/></feSpecularLighting>
+                            <feComposite in="light" in2="SourceAlpha" operator="in" result="shine"/>
+                            <feOffset in="SourceAlpha" dx=".9" dy="1.3" result="drop"/><feGaussianBlur in="drop" stdDeviation=".7" result="shadow"/><feColorMatrix in="shadow" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .85 0" result="dark"/>
+                            <feMerge><feMergeNode in="dark"/><feMergeNode in="SourceGraphic"/><feMergeNode in="shine"/></feMerge></filter>
                         <filter id="shield-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8 .08" numOctaves="2" seed="7" result="noise"/><feColorMatrix in="noise" type="matrix" values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .9 0"/><feComposite in2="SourceAlpha" operator="in"/></filter>
                     </defs>
                     <path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="url(#shield-steel)"/>
                     <g filter="url(#shield-relief)"><a href="#couche-3" aria-label="Protect"><path class="layer-ring" data-layer="2" d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" transform="translate(120 122) scale(0.91) translate(-120 -122)"/></a><a href="#couche-2" aria-label="Detect"><path class="layer-ring" data-layer="1" d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" transform="translate(120 122) scale(0.71) translate(-120 -122)"/></a><a href="#couche-1" aria-label="Prevent"><path class="layer-ring" data-layer="0" d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" transform="translate(120 122) scale(0.51) translate(-120 -122)"/></a></g>
                     <path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="#fff" filter="url(#shield-grain)" opacity=".13" style="pointer-events: none"/>
                     <circle cx="120" cy="13.5" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="74" cy="29" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="166" cy="29" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="33" cy="46" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="207" cy="46" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="33" cy="104" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="207" cy="104" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="45" cy="160" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="195" cy="160" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="82" cy="206" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="158" cy="206" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><circle cx="120" cy="230" r="2.6" fill="url(#shield-rivet)" stroke="#11161d" stroke-width=".5"/><path d="M120 8 L212 40 V112 C212 172 172 214 120 236 C68 214 28 172 28 112 V40 Z" fill="none" stroke="#11161d" stroke-width="1.2" stroke-linejoin="round"/>
-                    <g aria-hidden="true"><text x="120" y="35">Protect</text><text x="120" y="59">Detect</text><text class="layer-heart" x="120" y="124">Prevent</text></g>
+                    <path id="shield-arc-2" d="M58 49 Q120 21 182 49" fill="none"/><path id="shield-arc-1" d="M68 71 Q120 46 172 71" fill="none"/><path id="shield-arc-0" d="M74 130 Q120 114 166 130" fill="none"/>
+                    <g aria-hidden="true" filter="url(#shield-carve)"><text><textPath href="#shield-arc-2" startOffset="50%">Protect</textPath></text><text><textPath href="#shield-arc-1" startOffset="50%">Detect</textPath></text><text class="layer-heart"><textPath href="#shield-arc-0" startOffset="50%">Prevent</textPath></text></g>
                 </svg></div></div>
                 <ol class="layer-list"><li class="layer" id="couche-1" data-layer="0">
                     <p class="layer-name"><span aria-hidden="true">1</span>Prevent</p>
@@ -242,7 +252,7 @@
             </div></div></main>
     <footer class="site-footer"><div class="wrap">
         <div class="footer-grid">
-            <div><a class="brand" href="/safyron-test/en/"><img class="logo-on-dark" src="/safyron-test/assets/safyron-logo.webp?v=8f09a128ee" alt="SAFYRON ENGINEERING" width="320" height="113"><img class="logo-on-light" src="/safyron-test/assets/safyron-logo-light.webp?v=8f09a128ee" alt="SAFYRON ENGINEERING" width="320" height="110"></a><p>Understand the hazard. Assess the risk. Master safety.</p></div>
+            <div><a class="brand" href="/safyron-test/en/"><img class="logo-on-dark" src="/safyron-test/assets/safyron-logo.webp?v=36e2cd809a" alt="SAFYRON ENGINEERING" width="320" height="113"><img class="logo-on-light" src="/safyron-test/assets/safyron-logo-light.webp?v=36e2cd809a" alt="SAFYRON ENGINEERING" width="320" height="110"></a><p>Understand the hazard. Assess the risk. Master safety.</p></div>
             <div><h2>Expertise</h2><a href="/safyron-test/en/expertise/process-safety/">Process safety</a><a href="/safyron-test/en/expertise/risk-assessment/">Hazard studies</a><a href="/safyron-test/en/expertise/fire-protection/">Fire protection</a><a href="/safyron-test/en/expertise/fire-gas-detection/">Fire and gas detection</a><a href="/safyron-test/en/expertise/3d-piping/">3D modelling and piping</a><a href="/safyron-test/en/expertise/fire-civil-engineering/">Fire protection civil engineering</a></div>
             <div><h2>SAFYRON ENGINEERING</h2><a href="/safyron-test/en/industries/">Industries</a><a href="/safyron-test/en/approach/">Approach</a><a href="/safyron-test/en/about/">About</a><a href="/safyron-test/en/tools/">Quick calculation</a><a href="/safyron-test/en/resources/">Frequently asked questions</a><a href="/safyron-test/en/tips/">Tips</a><a href="/safyron-test/en/news/">News</a><a href="/safyron-test/en/contact/">Contact</a></div>
         </div>
