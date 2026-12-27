@@ -57,6 +57,13 @@ if (folds.length) {
     unfold(location.hash);
 }
 
+/* Proposed home page: one layer open at a time, and the clip of a study plays while it is open. */
+const layerDoors = [...document.querySelectorAll('.pv-layer')];
+for (const door of layerDoors) door.addEventListener('toggle', () => { if (door.open) for (const other of layerDoors) if (other !== door) other.open = false; });
+for (const study of document.querySelectorAll('.pv-study')) {
+    study.addEventListener('toggle', () => { const clip = study.querySelector('video'); if (study.open) clip.play().catch(() => {}); else clip.pause(); });
+}
+
 const studies = document.querySelector('#deluge');
 followMascot(document.querySelector('[data-mascot]'), studies);
 
@@ -292,7 +299,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=5169e20521').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=5044018350').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -373,7 +380,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=5169e20521').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=5044018350').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -523,7 +530,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=5169e20521'));
+                ({ startScene } = await import('./scene3d.js?v=5044018350'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
