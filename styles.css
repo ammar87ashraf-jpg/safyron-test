@@ -1035,3 +1035,9 @@ body { padding-bottom: var(--dock); }
 .pv-sound svg { width: 20px; height: 20px; }
 .pv-sound[aria-pressed="true"] .when-off, .pv-sound[aria-pressed="false"] .when-on { display: none; }
 .pv-line span { transition: color .2s; } .pv-line .said { color: var(--accent); }
+.pv-film { cursor: zoom-in; } .pv-open .pv-film { cursor: zoom-out; object-fit: contain; }
+.pv-shade, .pv-close { display: none; }
+.pv-open .pv-shade { display: block; position: fixed; z-index: 60; inset: 0; background: #020610e6; }
+.pv-open .pv-dock { position: fixed; z-index: 61; inset: 0; margin: auto; width: min(100vw, 152vh); height: min(62.5vw, 95vh); }
+.pv-open .pv-close { display: grid; place-items: center; position: absolute; inset-inline-start: 10px; top: 10px; width: 38px; height: 38px; border: 0; border-radius: 50%; color: #fff; background: #08111fd0; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.pv-open { overflow: hidden; }

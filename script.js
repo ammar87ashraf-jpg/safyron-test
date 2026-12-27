@@ -72,6 +72,12 @@ if (cover) {
     movie.addEventListener('volumechange', () => sound.setAttribute('aria-pressed', String(!movie.muted)));
     pause.addEventListener('click', () => { if (movie.paused) movie.play().catch(() => {}); else movie.pause(); });
     for (const kind of ['play', 'pause']) movie.addEventListener(kind, () => pause.setAttribute('aria-pressed', String(movie.paused)));
+    // a click on the picture opens the film large in the middle of the window; the cross, the dark surround or Escape closes it
+    const enlarge = (state) => document.documentElement.classList.toggle('pv-open', state);
+    movie.addEventListener('click', () => enlarge(!document.documentElement.classList.contains('pv-open')));
+    cover.querySelector('[data-pv-close]').addEventListener('click', () => enlarge(false));
+    cover.querySelector('[data-pv-shade]').addEventListener('click', () => enlarge(false));
+    addEventListener('keydown', (event) => { if (event.key === 'Escape') enlarge(false); });
     // The film starts by itself. A phone that saves power or data can refuse that: the first touch starts it then.
     let asked = false;
     pause.addEventListener('click', () => { asked = true; }, true);
@@ -318,7 +324,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=47d639f171').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=07d617db13').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -410,7 +416,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=47d639f171')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=07d617db13')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -569,7 +575,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=47d639f171'));
+                ({ startScene } = await import('./scene3d.js?v=07d617db13'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
