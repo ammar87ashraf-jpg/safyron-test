@@ -256,7 +256,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=f1c858c9df').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=9ec0e77d67').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -337,7 +337,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=f1c858c9df').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=9ec0e77d67').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -487,7 +487,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=f1c858c9df'));
+                ({ startScene } = await import('./scene3d.js?v=9ec0e77d67'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -551,13 +551,11 @@ function followStudies(root) {
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !card.hidden) closeCard(true); });
     root.addEventListener('scenestep', () => closeCard(false));
 
-    /* "Click here" opens, in the middle of the page, what we do about the equipment of the study on screen.
-       The same window plays the whole film, study after study. */
-    const dialog = root.querySelector('[data-scene-dialog]'), tap = root.querySelector('[data-scene-tap]');
+    /* A window in the middle of the page plays the whole film, study after study. */
+    const dialog = root.querySelector('[data-scene-dialog]');
     if (dialog?.showModal) {
-        const sheet = dialog.querySelector('[data-dialog-card]'), film = dialog.querySelector('[data-dialog-film]'), player = film.querySelector('video');
+        const film = dialog.querySelector('[data-dialog-film]'), player = film.querySelector('video');
         const title = film.querySelector('[data-film-title]'), line = film.querySelector('[data-film-line]'), count = film.querySelector('[data-film-count]');
-        const map = JSON.parse(tap.dataset.map);
         let playing = 0, held = false;
         const hold = () => { held = !paused(); if (held) pause.click(); };
         const show = (index) => {
@@ -568,22 +566,11 @@ function followStudies(root) {
             count.textContent = `${playing + 1} / ${steps.length}`;
             player.play().catch(() => {});
         };
-        tap.addEventListener('click', () => {
-            const step = steps[active], article = card.querySelector(`[data-card="${map[step.dataset.still]}"]`);
-            if (article) sheet.innerHTML = article.innerHTML;
-            else {
-                // no single piece of equipment: the study itself, its deliverable and its services
-                sheet.replaceChildren(card.querySelector('.eyebrow').cloneNode(true), Object.assign(document.createElement('h3'), { textContent: step.querySelector('.eyebrow').lastChild.textContent }),
-                    step.querySelector('.study-output').cloneNode(true), ...[...step.querySelectorAll('a.text-link')].map((link) => link.cloneNode(true)));
-            }
-            sheet.hidden = false; film.hidden = true;
-            hold();
-            dialog.showModal();
-        });
-        const openFilm = () => { sheet.hidden = true; film.hidden = false; hold(); dialog.showModal(); show(active); };
+        const openFilm = () => { film.hidden = false; hold(); dialog.showModal(); show(active); };
         root.querySelector('[data-scene-full]').addEventListener('click', openFilm);
         // on a phone the picture is a clip: a touch on it opens the whole film
         video.addEventListener('click', openFilm);
+        root.addEventListener('scenefilm', openFilm);
         player.addEventListener('ended', () => show(playing + 1));
         player.addEventListener('timeupdate', () => {
             if (!player.duration) return;
