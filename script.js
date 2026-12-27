@@ -64,26 +64,11 @@ if (cover) {
     start();
     for (const kind of ['pointerup', 'touchend', 'keydown']) addEventListener(kind, start, { once: true, passive: true });
 
-    /* The film stays on screen while the page is read: under the ribbon on a phone, in the free column beside the text on a wide screen. */
-    const below = document.querySelector('[data-pv-below]'), root = document.documentElement;
-    const place = () => {
-        const pinned = parseFloat(getComputedStyle(root).getPropertyValue('--pinned-px')) || 0, box = cover.getBoundingClientRect();
-        const wide = matchMedia('(min-width: 1000px)').matches;
-        root.classList.toggle('pv-docked', wide ? box.bottom < innerHeight * 0.45 : box.top < pinned);
-        root.classList.toggle('pv-past', below.getBoundingClientRect().bottom < innerHeight * 0.6);
-    };
-    const pinnedProbe = document.createElement('i');
-    pinnedProbe.style.cssText = 'position:fixed;top:0;height:var(--pinned);width:0;visibility:hidden';
-    document.body.append(pinnedProbe);
-    const measure = () => { root.style.setProperty('--pinned-px', pinnedProbe.offsetHeight + 'px'); place(); };
-    addEventListener('scroll', place, { passive: true });
-    addEventListener('resize', measure);
-    measure();
 }
 
 /* Tips page: the office of the expert, in 3D when the browser can draw it. Its links work without it. */
 const office = document.querySelector('[data-office]');
-if (office) import('./office3d.js?v=d89d9e2b65').then(({ startOffice }) => startOffice(office)).then((scene) => { window.safyronOffice = scene; }).catch(() => office.setAttribute('data-office', 'off'));
+if (office) import('./office3d.js?v=651c293f7f').then(({ startOffice }) => startOffice(office)).then((scene) => { window.safyronOffice = scene; }).catch(() => office.setAttribute('data-office', 'off'));
 
 const studies = document.querySelector('#deluge');
 followMascot(document.querySelector('[data-mascot]'), studies);
@@ -320,7 +305,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=d89d9e2b65').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=651c293f7f').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -401,7 +386,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=d89d9e2b65').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=651c293f7f').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -560,7 +545,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=d89d9e2b65'));
+                ({ startScene } = await import('./scene3d.js?v=651c293f7f'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
