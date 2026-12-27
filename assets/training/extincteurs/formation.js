@@ -37,11 +37,11 @@
     for (const id of ['fx-form', 'fx-count']) $(id).addEventListener('submit', (event) => event.preventDefault());
     count();
     const quiz = L([
-        ['Une friteuse prend feu. Que faut-il éviter à tout prix ?', ['Couper l’énergie', 'Jeter de l’eau', 'Prendre un extincteur marqué F'], 1, 'L’eau se vaporise d’un coup et projette l’huile enflammée.'],
-        ['Pourquoi le CO₂ n’arrête-t-il pas un feu de batterie lithium-ion ?', ['Il est trop froid', 'La cellule libère son propre oxygène et reste chaude', 'Il conduit l’électricité'], 1, 'Il faut refroidir. Étouffer ne suffit pas.'],
-        ['Une pile au lithium métal non rechargeable relève de quelle classe ?', ['L', 'B', 'D'], 2, 'La classe L vise le lithium-ion. Le lithium métal reste en D, où l’eau est dangereuse.'],
-        ['Un plan américain indique « Class C ». Quel est le risque ?', ['Un gaz', 'Un équipement électrique', 'Une huile de cuisson'], 1, 'En Europe, C désigne les gaz. Écrivez toujours le nom du risque.'],
-        ['Une fuite de propane brûle et la vanne est inaccessible. Que faire ?', ['Éteindre vite à la poudre', 'Laisser brûler, éloigner les personnes, alerter'], 1, 'Éteindre sans couper laisse un nuage de gaz qui peut exploser.']
+        ['Une friteuse prend feu. Que faut-il éviter à tout prix ?', ['Couper l’énergie', 'Jeter de l’eau', 'Prendre un extincteur marqué F'], 1, 'L’eau se vaporise d’un coup et projette l’huile enflammée.'],
+        ['Pourquoi le CO₂ n’arrête-t-il pas un feu de batterie lithium-ion ?', ['Il est trop froid', 'La cellule libère son propre oxygène et reste chaude', 'Il conduit l’électricité'], 1, 'Il faut refroidir. Étouffer ne suffit pas.'],
+        ['Une pile au lithium métal non rechargeable relève de quelle classe ?', ['L', 'B', 'D'], 2, 'La classe L vise le lithium-ion. Le lithium métal reste en D, où l’eau est dangereuse.'],
+        ['Un plan américain indique « Class C ». Quel est le risque ?', ['Un gaz', 'Un équipement électrique', 'Une huile de cuisson'], 1, 'En Europe, C désigne les gaz. Écrivez toujours le nom du risque.'],
+        ['Une fuite de propane brûle et la vanne est inaccessible. Que faire ?', ['Éteindre vite à la poudre', 'Laisser brûler, éloigner les personnes, alerter'], 1, 'Éteindre sans couper laisse un nuage de gaz qui peut exploser.']
     ], [
         ['A fryer catches fire. What must you avoid at all costs?', ['Cutting the power', 'Throwing water', 'Taking an extinguisher marked F'], 1, 'The water turns to steam at once and throws the burning oil.'],
         ['Why does CO₂ not stop a lithium-ion battery fire?', ['It is too cold', 'The cell releases its own oxygen and stays hot', 'It conducts electricity'], 1, 'You have to cool it. Smothering is not enough.'],
@@ -61,7 +61,7 @@
         if (!button) return;
         const [, , right, why] = quiz[button.dataset.q], ok = +button.dataset.a === right, box = button.parentElement;
         box.querySelectorAll('button').forEach((item) => { item.className = ''; });
-        button.className = ok ? 'ok' : 'no';
+        button.className = ok ? 'ok' : 'no';
         box.querySelector('p').textContent = ok ? `${L('Exact.', 'Correct.', 'صحيح.')} ${why}` : L('Pas tout à fait. Essayez encore.', 'Not quite. Try again.', 'ليس تماما. حاولوا مرة أخرى.');
     });
 }

@@ -35,7 +35,7 @@
     $('fd-case').innerHTML = cases.map(([name], i) => `<option value="${i}">${name}</option>`).join('');
     const choose = () => {
         const [, first, more, avoid] = cases[+$('fd-case').value];
-        $('fd-out').innerHTML = `<p><strong class="g">${L('D’abord :', 'First:', 'أولا:')}</strong> ${first}.</p><p><strong>${L('En complément :', 'In addition:', 'إضافة إلى ذلك:')}</strong> ${more}.</p><p><strong class="x">${L('Ne comptez pas sur :', 'Do not rely on:', 'لا تعتمدوا على:')}</strong> ${avoid}.</p>`;
+        $('fd-out').innerHTML = `<p><strong class="g">${L('D’abord :', 'First:', 'أولا:')}</strong> ${first}.</p><p><strong>${L('En complément :', 'In addition:', 'إضافة إلى ذلك:')}</strong> ${more}.</p><p><strong class="x">${L('Ne comptez pas sur :', 'Do not rely on:', 'لا تعتمدوا على:')}</strong> ${avoid}.</p>`;
     };
     $('fd-case').addEventListener('change', choose);
     choose();
@@ -50,11 +50,11 @@
     for (const id of ['fd-form', 'fd-spark']) $(id).addEventListener('submit', (event) => event.preventDefault());
     spark();
     const quiz = L([
-        ['Quel détecteur risque de ne pas voir une flamme d’hydrogène ?', ['UV', 'Infrarouge réglé sur le CO₂', 'Infrarouge à bande H₂O'], 1, 'La flamme d’hydrogène ne produit pas de CO₂.'],
-        ['Un détecteur par aspiration a 40 trous équilibrés. La fumée n’entre que par un seul. Que se passe-t-il ?', ['Elle est diluée environ 40 fois', 'Rien ne change', 'Le débit double'], 0, 'C’est pourquoi on calcule la sensibilité par trou.'],
-        ['Des silicones sont présents dans l’atelier. Quel capteur de gaz est menacé ?', ['L’infrarouge', 'Le catalytique'], 1, 'Les silicones empoisonnent la perle. Le capteur semble normal mais ne voit plus le gaz.'],
-        ['L’air va à 30 m/s et le système répond en 300 ms. Distance minimale, sans marge ?', ['0,9 m', '9 m', '90 m'], 1, '30 × 0,3 = 9 m. On ajoute ensuite une marge.'],
-        ['Une fuite de propane liquide presque sans pression. Que donne un détecteur acoustique ?', ['Il la voit très bien', 'Il peut ne pas l’entendre'], 1, 'Il lui faut une fuite de gaz sous environ 2 bar ou plus.']
+        ['Quel détecteur risque de ne pas voir une flamme d’hydrogène ?', ['UV', 'Infrarouge réglé sur le CO₂', 'Infrarouge à bande H₂O'], 1, 'La flamme d’hydrogène ne produit pas de CO₂.'],
+        ['Un détecteur par aspiration a 40 trous équilibrés. La fumée n’entre que par un seul. Que se passe-t-il ?', ['Elle est diluée environ 40 fois', 'Rien ne change', 'Le débit double'], 0, 'C’est pourquoi on calcule la sensibilité par trou.'],
+        ['Des silicones sont présents dans l’atelier. Quel capteur de gaz est menacé ?', ['L’infrarouge', 'Le catalytique'], 1, 'Les silicones empoisonnent la perle. Le capteur semble normal mais ne voit plus le gaz.'],
+        ['L’air va à 30 m/s et le système répond en 300 ms. Distance minimale, sans marge ?', ['0,9 m', '9 m', '90 m'], 1, '30 × 0,3 = 9 m. On ajoute ensuite une marge.'],
+        ['Une fuite de propane liquide presque sans pression. Que donne un détecteur acoustique ?', ['Il la voit très bien', 'Il peut ne pas l’entendre'], 1, 'Il lui faut une fuite de gaz sous environ 2 bar ou plus.']
     ], [
         ['Which detector may miss a hydrogen flame?', ['UV', 'Infrared tuned to CO₂', 'Infrared with an H₂O band'], 1, 'A hydrogen flame produces no CO₂.'],
         ['An aspirating detector has 40 balanced holes. Smoke enters through only one. What happens?', ['It is diluted about 40 times', 'Nothing changes', 'The flow doubles'], 0, 'That is why the sensitivity is calculated per hole.'],
@@ -74,7 +74,7 @@
         if (!button) return;
         const [, , right, why] = quiz[button.dataset.q], ok = +button.dataset.a === right, box = button.parentElement;
         box.querySelectorAll('button').forEach((item) => { item.className = ''; });
-        button.className = ok ? 'ok' : 'no';
+        button.className = ok ? 'ok' : 'no';
         box.querySelector('p').textContent = ok ? `${L('Exact.', 'Correct.', 'صحيح.')} ${why}` : L('Pas tout à fait. Essayez encore.', 'Not quite. Try again.', 'ليس تماما. حاولوا مرة أخرى.');
     });
 }

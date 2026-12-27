@@ -14,7 +14,7 @@
         const at = (t) => (p + 1.013) * Math.exp(-rate * t) - 1.013;
         const x = (t) => 50 + t * 26, y = (v) => 190 - v / p * 160;
         let line = '';
-        for (let t = 0; t <= 20; t += .5) line += `${t ? 'L' : 'M'}${x(t).toFixed(1)} ${y(Math.max(0, at(t))).toFixed(1)}`;
+        for (let t = 0; t <= 20; t += .5) line += `${t ? 'L' : 'M'}${x(t).toFixed(1)} ${y(Math.max(0, at(t))).toFixed(1)}`;
         const half = p / 2 <= 6.9
             ? L('La moitié de la pression de calcul est la valeur la plus basse.', 'Half of the design pressure is the lower value.', 'نصف الضغط التصميمي هو القيمة الأدنى.')
             : L('La limite de 6,9 bar est la valeur la plus basse.', 'The 6.9 bar limit is the lower value.', 'الحد 6.9 بار هو القيمة الأدنى.');
@@ -36,17 +36,17 @@
             [L('Équilibrée à soufflet', 'Balanced bellows', 'متوازن بمنفاخ'), total <= 30 + e ? yes : total <= 50 + e ? maybe : no, L('Appliquer le coefficient Kb du fabricant.', 'Apply the manufacturer’s Kb factor.', 'يطبق معامل Kb من الصانع.')],
             [L('Pilotée', 'Pilot-operated', 'موجه بصمام دليلي'), yes, L('Si le fluide reste propre et ne gèle pas dans le pilote.', 'If the fluid stays clean and does not freeze in the pilot.', 'إذا بقي المائع نظيفا ولم يتجمد في الصمام الدليلي.')]
         ];
-        $('fb-res').innerHTML = `<p class="fx-big">${L(`Contre-pression totale : ${num(total, 0)} %`, `Total back pressure: ${num(total, 0)}%`, `الضغط الخلفي الكلي: ${num(total, 0)}%`)}</p>` + rows.map(([name, [mark, word], note]) => `<p><strong>${name}${L(' : ', ': ', ': ')}<span class="${mark}">${word}</span>.</strong> ${note}</p>`).join('');
+        $('fb-res').innerHTML = `<p class="fx-big">${L(`Contre-pression totale : ${num(total, 0)} %`, `Total back pressure: ${num(total, 0)}%`, `الضغط الخلفي الكلي: ${num(total, 0)}%`)}</p>` + rows.map(([name, [mark, word], note]) => `<p><strong>${name}${L(' : ', ': ', ': ')}<span class="${mark}">${word}</span>.</strong> ${note}</p>`).join('');
     };
     $('fb-psv').addEventListener('input', relief);
     for (const id of ['fb-form', 'fb-psv']) $(id).addEventListener('submit', (event) => event.preventDefault());
     relief();
     const quiz = L([
-        ['Pression de calcul de 10 bar effectifs. Quel est l’objectif à 15 minutes ?', ['6,9 bar', '5 bar', '1 bar'], 1, 'La moitié de 10 bar, soit 5 bar, est plus basse que 6,9 bar.'],
-        ['Pourquoi éloigner l’orifice de la BDV ?', ['Pour réduire le débit', 'Pour éviter que le froid gèle la vanne', 'Pour gagner de la place'], 1, 'Le gaz se refroidit à l’orifice et le froid remonte dans le métal.'],
-        ['La vanne d’isolement avant une BDV doit être :', ['LO, à passage intégral', 'LC', 'Sans repère'], 0, 'Fermée, elle supprime le blowdown. À passage réduit, elle limite le débit.'],
-        ['La contre-pression superposée varie de 0 à 30 % du réglage. Quelle soupape écarter ?', ['La classique', 'Celle à soufflet', 'La pilotée'], 0, 'Son point d’ouverture bougerait avec le collecteur.'],
-        ['Réglage voulu de 20 bar, contre-pression constante de 2 bar, soupape classique. Réglage au banc ?', ['22 bar', '20 bar', '18 bar'], 2, 'La contre-pression aide le ressort : 20 − 2 = 18 bar.']
+        ['Pression de calcul de 10 bar effectifs. Quel est l’objectif à 15 minutes ?', ['6,9 bar', '5 bar', '1 bar'], 1, 'La moitié de 10 bar, soit 5 bar, est plus basse que 6,9 bar.'],
+        ['Pourquoi éloigner l’orifice de la BDV ?', ['Pour réduire le débit', 'Pour éviter que le froid gèle la vanne', 'Pour gagner de la place'], 1, 'Le gaz se refroidit à l’orifice et le froid remonte dans le métal.'],
+        ['La vanne d’isolement avant une BDV doit être :', ['LO, à passage intégral', 'LC', 'Sans repère'], 0, 'Fermée, elle supprime le blowdown. À passage réduit, elle limite le débit.'],
+        ['La contre-pression superposée varie de 0 à 30 % du réglage. Quelle soupape écarter ?', ['La classique', 'Celle à soufflet', 'La pilotée'], 0, 'Son point d’ouverture bougerait avec le collecteur.'],
+        ['Réglage voulu de 20 bar, contre-pression constante de 2 bar, soupape classique. Réglage au banc ?', ['22 bar', '20 bar', '18 bar'], 2, 'La contre-pression aide le ressort : 20 − 2 = 18 bar.']
     ], [
         ['Design pressure of 10 bar gauge. What is the 15-minute target?', ['6.9 bar', '5 bar', '1 bar'], 1, 'Half of 10 bar, that is 5 bar, is lower than 6.9 bar.'],
         ['Why keep the orifice away from the BDV?', ['To reduce the flow', 'To stop the cold from freezing the valve', 'To save space'], 1, 'The gas cools at the orifice and the cold travels back through the metal.'],
@@ -66,7 +66,7 @@
         if (!button) return;
         const [, , right, why] = quiz[button.dataset.q], ok = +button.dataset.a === right, box = button.parentElement;
         box.querySelectorAll('button').forEach((item) => { item.className = ''; });
-        button.className = ok ? 'ok' : 'no';
+        button.className = ok ? 'ok' : 'no';
         box.querySelector('p').textContent = ok ? `${L('Exact.', 'Correct.', 'صحيح.')} ${why}` : L('Pas tout à fait. Essayez encore.', 'Not quite. Try again.', 'ليس تماما. حاولوا مرة أخرى.');
     });
 }

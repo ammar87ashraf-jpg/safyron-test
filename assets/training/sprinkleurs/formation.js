@@ -37,20 +37,20 @@
         ];
         const good = checks.every(([ok]) => ok), total = nx * ny;
         let cells = '';
-        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) cells += `<rect x="${i * a}" y="${j * b}" width="${a}" height="${b}"${good ? '' : ' class="bad"'}/><circle cx="${(i + .5) * a}" cy="${(j + .5) * b}" r="${Math.min(.28, a / 5, b / 5)}"/>`;
+        for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) cells += `<rect x="${i * a}" y="${j * b}" width="${a}" height="${b}"${good ? '' : ' class="bad"'}/><circle cx="${(i + .5) * a}" cy="${(j + .5) * b}" r="${Math.min(.28, a / 5, b / 5)}"/>`;
         $('fm-plan').innerHTML = `<svg viewBox="-0.1 -0.1 ${l + .2} ${w + .2}" style="max-height:380px" role="img" aria-label="${L(`Plan : ${nx} têtes sur ${ny}`, `Plan: ${nx} by ${ny} heads`, `مخطط: ${nx} × ${ny} مرشات`)}">${cells}</svg>`;
-        $('fm-res').innerHTML = `<strong>${L(`${total} têtes.`, `Heads: ${total}.`, `عدد المرشات: ${total}.`)} ${good ? L('Les distances sont respectées.', 'The distances are respected.', 'المسافات سليمة.') : L('La grille est à revoir.', 'The grid needs changing.', 'يجب تعديل التوزيع.')}</strong><ul>${checks.map(([ok, text]) => `<li><span class="${ok ? 'ok' : 'no'}">${ok ? L('Conforme', 'Compliant', 'مطابق') : L('Non conforme', 'Not compliant', 'غير مطابق')}</span> · ${text}</li>`).join('')}</ul>`;
+        $('fm-res').innerHTML = `<strong>${L(`${total} têtes.`, `Heads: ${total}.`, `عدد المرشات: ${total}.`)} ${good ? L('Les distances sont respectées.', 'The distances are respected.', 'المسافات سليمة.') : L('La grille est à revoir.', 'The grid needs changing.', 'يجب تعديل التوزيع.')}</strong><ul>${checks.map(([ok, text]) => `<li><span class="${ok ? 'ok' : 'no'}">${ok ? L('Conforme', 'Compliant', 'مطابق') : L('Non conforme', 'Not compliant', 'غير مطابق')}</span> · ${text}</li>`).join('')}</ul>`;
     };
     $('fm-s').addEventListener('input', plan);
     for (const id of ['fm-k', 'fm-s']) $(id).addEventListener('submit', (event) => event.preventDefault());
     plan();
 
     const quiz = L([
-        ['Deux têtes standard sont à 1,2 m l’une de l’autre. Quel est le risque ?', ['La première peut refroidir la seconde et l’empêcher de s’ouvrir', 'Une zone sèche apparaît entre elles', 'Aucun, plus il y a d’eau mieux c’est'], 0, 'Sous 1,8 m (NFPA 13) ou 2 m (EN 12845), il faut un écran entre les deux.'],
-        ['Quel est l’équivalent métrique de K8,0 ?', ['K80', 'K115', 'K160'], 1, '8,0 × 14,4 = 115. Le K80 métrique correspond au K5,6 impérial.'],
-        ['Quelle tête poser d’abord sur un réseau sous air, dans un parking non chauffé ?', ['Un pendant ordinaire', 'Un debout', 'Un pendant encastré'], 1, 'L’eau du dernier essai s’écoule du raccord. Un pendant ordinaire la garderait, puis gèlerait.'],
-        ['On veut deux fois plus de débit avec la même tête. La pression doit être multipliée par :', ['1,4', '2', '4'], 2, 'Q = K × √P : doubler Q demande 2² = 4 fois la pression.'],
-        ['Risque ordinaire NFPA 13, grille de 4,5 × 4,5 m. Est-ce conforme ?', ['Oui, 4,5 m est sous la limite de 4,6 m', 'Non, la surface par tête est trop grande'], 1, '4,5 × 4,5 = 20,3 m², pour 12,1 m² au plus. Distance et surface se contrôlent toujours ensemble.']
+        ['Deux têtes standard sont à 1,2 m l’une de l’autre. Quel est le risque ?', ['La première peut refroidir la seconde et l’empêcher de s’ouvrir', 'Une zone sèche apparaît entre elles', 'Aucun, plus il y a d’eau mieux c’est'], 0, 'Sous 1,8 m (NFPA 13) ou 2 m (EN 12845), il faut un écran entre les deux.'],
+        ['Quel est l’équivalent métrique de K8,0 ?', ['K80', 'K115', 'K160'], 1, '8,0 × 14,4 = 115. Le K80 métrique correspond au K5,6 impérial.'],
+        ['Quelle tête poser d’abord sur un réseau sous air, dans un parking non chauffé ?', ['Un pendant ordinaire', 'Un debout', 'Un pendant encastré'], 1, 'L’eau du dernier essai s’écoule du raccord. Un pendant ordinaire la garderait, puis gèlerait.'],
+        ['On veut deux fois plus de débit avec la même tête. La pression doit être multipliée par :', ['1,4', '2', '4'], 2, 'Q = K × √P : doubler Q demande 2² = 4 fois la pression.'],
+        ['Risque ordinaire NFPA 13, grille de 4,5 × 4,5 m. Est-ce conforme ?', ['Oui, 4,5 m est sous la limite de 4,6 m', 'Non, la surface par tête est trop grande'], 1, '4,5 × 4,5 = 20,3 m², pour 12,1 m² au plus. Distance et surface se contrôlent toujours ensemble.']
     ], [
         ['Two standard heads are 1.2 m apart. What is the risk?', ['The first may cool the second and stop it from opening', 'A dry area appears between them', 'None, the more water the better'], 0, 'Below 1.8 m (NFPA 13) or 2 m (EN 12845), a baffle is needed between the two.'],
         ['What is the metric equivalent of K8.0?', ['K80', 'K115', 'K160'], 1, '8.0 × 14.4 = 115. Metric K80 matches imperial K5.6.'],
@@ -70,7 +70,7 @@
         if (!button) return;
         const [, , right, why] = quiz[button.dataset.q], ok = +button.dataset.a === right, box = button.parentElement;
         box.querySelectorAll('button').forEach((item) => { item.className = ''; });
-        button.className = ok ? 'ok' : 'no';
+        button.className = ok ? 'ok' : 'no';
         box.querySelector('p').textContent = ok ? `${L('Exact.', 'Correct.', 'صحيح.')} ${why}` : L('Pas tout à fait. Essayez encore.', 'Not quite. Try again.', 'ليس تماما. حاولوا مرة أخرى.');
     });
 }

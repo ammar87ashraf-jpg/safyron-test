@@ -23,8 +23,23 @@ function toggleMenu(open) {
 
 /* Home page: one layer open at a time, one study open at a time in its layer, and the clip of a study
    plays while it is open. */
+/* The space taken at the top of the window by the header and the ribbon of sections. */
+const pinnedTop = () => (document.querySelector('.site-header')?.getBoundingClientRect().bottom || 0) + (document.querySelector('.ribbon')?.offsetHeight || 0) + 10;
+/* Brings the title of an opened part just under the header, unless it already sits comfortably in the upper part of the window. */
+function settle(door, always = false) {
+    const top = door.getBoundingClientRect().top, limit = pinnedTop();
+    if (always || top < limit || top > innerHeight * 0.4) scrollTo({ top: scrollY + top - limit, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
 function oneAtATime(doors) {
-    for (const door of doors) door.addEventListener('toggle', () => { if (door.open) for (const other of doors) if (other !== door) other.open = false; });
+    for (const door of doors) door.addEventListener('toggle', () => {
+        if (!door.open) return;
+        // closing the part that was open above shortens the page: the opened one keeps its place on the screen, then settles
+        const before = door.getBoundingClientRect().top;
+        for (const other of doors) if (other !== door) other.open = false;
+        const moved = door.getBoundingClientRect().top - before;
+        if (moved) scrollBy({ top: moved, behavior: 'instant' });
+        settle(door);
+    });
 }
 oneAtATime([...document.querySelectorAll('.layers .pv-study')]);
 oneAtATime([...document.querySelectorAll('.pv-part')]);
@@ -332,7 +347,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=36e2cd809a').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=fee26ebc36').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -424,7 +439,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=36e2cd809a')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=fee26ebc36')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -485,7 +500,7 @@ if (newsBar) {
 const reveal = (stop) => {
     if (!stop?.closest('details')) return;
     for (let door = stop.closest('details'); door; door = door.parentElement.closest('details')) door.open = true;
-    setTimeout(() => stop.scrollIntoView(), 80);
+    setTimeout(() => settle(stop.closest('details') === stop || stop.matches('summary') ? stop.closest('details') : stop, true), 120);
 };
 document.addEventListener('click', (event) => { const link = event.target.closest?.('a[href^="#"]'); if (link && link.hash.length > 1) reveal(document.getElementById(decodeURIComponent(link.hash.slice(1)))); });
 if (location.hash.length > 1) reveal(document.getElementById(decodeURIComponent(location.hash.slice(1))));
@@ -583,7 +598,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=36e2cd809a'));
+                ({ startScene } = await import('./scene3d.js?v=fee26ebc36'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
