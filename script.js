@@ -254,7 +254,7 @@ function followMascot(root, section) {
         const box = walker.getBoundingClientRect(), ground = root.getBoundingClientRect().top - box.height - parseFloat(getComputedStyle(walker).bottom);
         cancelAnimationFrame(flight); clearTimeout(timer); clearTimeout(idle); clearTimeout(hide); clearTimeout(notes); notes = 0;
         x = box.left; grip.x = x; grip.y = box.top - ground; grip.top = -ground;
-        away = carried = true;
+        away = carried = true; root.removeAttribute('data-scared');
         act(); root.removeAttribute('data-walking'); delete root.dataset.facing;
         root.removeAttribute('data-talking'); root.setAttribute('data-quiet', ''); root.setAttribute('data-held', '');
         lift(grip.y);
@@ -263,18 +263,23 @@ function followMascot(root, section) {
         root.removeAttribute('data-held');
         put = x = Math.max(0, Math.min(span(), x));
         place(x); toggle.style.transform = ''; carried = false; keep();
-        act('smile');
-        after(1.2, () => { act(); away = false; if (closed()) return; if (chatting()) walkTo(home(), () => {}); else speak(current); });
+        const resume = () => { act(); away = false; if (closed()) return; if (chatting()) walkTo(home(), () => {}); else speak(current); };
+        // after a fright he blows, puts his clothes straight, then goes on with what he was doing
+        if (root.hasAttribute('data-scared')) { root.removeAttribute('data-scared'); act('puff'); after(1.8, () => { act('tidy'); after(1.8, resume); }); }
+        else { act('smile'); after(1.2, resume); }
     }
+    // knocked against an edge of the window, or dropped from high: he is frightened until he is back on his feet
+    const scare = () => root.setAttribute('data-scared', '');
     function fall(y, vx, vy, top) {
         if (calm.matches) { land(); return; }
+        if (y < -innerHeight * 0.3 || Math.hypot(vx, vy) > 900) scare();
         let last = performance.now();
         const step = (now) => {
             const dt = Math.min(0.032, (now - last) / 1000), edge = width() - walker.offsetWidth;
             last = now;
             vy += 2600 * dt; vx -= vx * 1.1 * dt; x += vx * dt; y += vy * dt;
-            if (x < 0 || x > edge) { x = Math.max(0, Math.min(edge, x)); vx *= -0.55; }
-            if (y < top) { y = top; vy = Math.abs(vy) * 0.3; }
+            if (x < 0 || x > edge) { x = Math.max(0, Math.min(edge, x)); vx *= -0.55; scare(); }
+            if (y < top) { y = top; vy = Math.abs(vy) * 0.3; scare(); }
             if (y >= 0) { y = 0; vx *= 0.6; vy = vy > 260 ? vy * -0.38 : 0; }
             if (y === 0 && !vy && Math.abs(vx) < 60) { land(); return; }
             lift(y, y < 0 ? vx / 45 : 0);
@@ -296,8 +301,11 @@ function followMascot(root, section) {
         const now = performance.now(), trail = grip.trail;
         trail.push([now, event.clientX, event.clientY]);
         while (trail.length > 2 && now - trail[0][0] > 90) trail.shift();
-        x = Math.max(0, Math.min(width() - walker.offsetWidth, grip.x + dx));
-        grip.now = Math.max(grip.top, Math.min(0, grip.y + dy));
+        const free = grip.x + dx, high = grip.y + dy;
+        x = Math.max(0, Math.min(width() - walker.offsetWidth, free));
+        grip.now = Math.max(grip.top, Math.min(0, high));
+        // pushed against a side or the top of the window while he is carried
+        if (free < -4 || free > width() - walker.offsetWidth + 4 || high < grip.top - 4) scare();
         lift(grip.now, (event.clientX - trail[0][1]) / 3);
     });
     const letGo = ({ pointerId }) => {
@@ -324,7 +332,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=07d617db13').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=7ff463cb4a').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -416,7 +424,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=07d617db13')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=7ff463cb4a')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -575,7 +583,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=07d617db13'));
+                ({ startScene } = await import('./scene3d.js?v=7ff463cb4a'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
