@@ -79,7 +79,9 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-padding-top: calc(var(--header-height) + 16px); }
+html { font-size: 90%; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 1rem/1.65 var(--body); }
+input, select, textarea { font-size: max(16px, 1rem); }
 img { display: block; max-width: 100%; height: auto; }
 a { color: inherit; text-decoration: none; }
 button, textarea, select, input { font: inherit; }
@@ -929,3 +931,10 @@ body { padding-bottom: var(--dock); }
     .news-bar button { width: 36px; }
     .news-bar div a { padding-inline: 12px; }
 }
+
+/* the door from the home page to the studies */
+.studies-door { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 4vw, 56px); align-items: center; }
+.studies-door-picture { position: relative; display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); }
+.studies-door-picture img { display: block; width: 100%; height: auto; }
+.studies-door-picture span { position: absolute; inset: 0; margin: auto; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: #08111fd1; color: #fff; font-size: 1.5rem; padding-inline-start: 4px; }
+@media (max-width: 760px) { .studies-door { grid-template-columns: 1fr; } }
