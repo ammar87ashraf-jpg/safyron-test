@@ -973,3 +973,18 @@ body { padding-bottom: var(--dock); }
 @media (max-width: 760px) { .pv-study-body { grid-template-columns: 1fr; } .pv-study { margin-inline: 8px; } }
 
 .contact-bar .calc-go:not(.go-tools) { animation: none; background: var(--panel); color: var(--text); border: 1px solid var(--control-border); border-inline-end: 0; }
+
+/* the office of the expert, on the tips page */
+.office { margin-bottom: clamp(20px, 4vw, 48px); background: #070d18; }
+.office-stage { position: relative; width: 100%; max-width: 1280px; margin-inline: auto; aspect-ratio: 16 / 10; max-height: 76vh; overflow: hidden; }
+.office-stage canvas { display: block; width: 100%; height: 100%; }
+.office[data-office="off"] .office-stage, .office:not([data-office="ready"]) .office-stage:empty { aspect-ratio: auto; height: 0; }
+.office-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-block: 14px 18px; }
+.office-links a { --folder: #ff7a2a; display: grid; gap: 2px; padding: 12px 16px; border: 1px solid #ffffff33; border-top: 4px solid var(--folder); border-radius: 12px; background: #10223f; color: #fff; }
+.office-links a[data-folder="tips"] { --folder: #f0b23a; } .office-links a[data-folder="faq"] { --folder: #4caf6e; }
+.office-links a strong { font: 800 1.05rem var(--heading); }
+.office-links a span { font-size: .82rem; color: #a9bbd8; }
+.office-links a:hover, .office-links a:focus-visible, .office-links a[data-on] { background: #16305a; border-color: var(--folder); }
+@media (max-width: 640px) { .office-stage { aspect-ratio: 1 / 1; } .office-links { gap: 8px; } .office-links a { padding: 10px; } .office-links a strong { font-size: .88rem; } .office-links a span { display: none; } }
+/* he is already in his office: the small expert of the other pages stays out */
+body:has(.office[data-office="ready"]) .mascot { display: none; }
