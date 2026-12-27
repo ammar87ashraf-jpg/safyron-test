@@ -936,11 +936,30 @@ body { padding-bottom: var(--dock); }
 .pv-hero { padding-block: clamp(26px, 5vw, 64px) clamp(20px, 3vw, 40px); text-align: center; }
 .pv-hero h1 { margin-inline: auto; max-width: 20ch; font-size: clamp(1.9rem, 4.4vw, 3.6rem); }
 .pv-hero .lives { margin-top: 12px; }
-/* the film runs from one edge of the window to the other, with no frame */
-.pv-screen { position: relative; width: 100vw; margin: 24px 0 0; margin-inline-start: calc(50% - 50vw); }
-.pv-film { display: block; width: 100%; aspect-ratio: 8 / 5; max-height: 82vh; object-fit: cover; background: #000; }
-.pv-sound { position: absolute; inset-inline-end: 12px; top: 12px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--action-fill); color: var(--accent-ink); font: 800 .9rem var(--heading); cursor: pointer; }
-.pv-sound[hidden] { display: none; }
+/* the film runs from one edge of the window to the other, with no frame; .pv-screen keeps its place in the
+   page while .pv-dock, which holds the film, stays on screen once the page is scrolled */
+.pv-screen { position: relative; width: 100vw; margin: 24px 0 0; margin-inline-start: calc(50% - 50vw); aspect-ratio: 8 / 5; max-height: 82vh; background: #050b16 url("./assets/deluge-poster.webp") center / cover; }
+.pv-dock { position: absolute; inset: 0; }
+.pv-controls { position: absolute; inset-inline-end: 12px; top: 10px; display: flex; gap: 6px; }
+.pv-controls button { min-height: 36px; padding: 0 12px; border: 1px solid #526981; border-radius: 6px; color: #f4f6fa; background: #08111fe0; font: 700 .8rem var(--heading); cursor: pointer; }
+.pv-controls button:hover { color: #ff9a53; }
+.pv-controls [aria-pressed="true"] .when-off, .pv-controls [aria-pressed="false"] .when-on { display: none; }
+@media (max-width: 999px) {
+    .pv-screen { max-height: 36vh; }
+    .pv-docked .pv-dock { position: fixed; z-index: 8; inset: var(--pinned) 0 auto; height: min(62.5vw, 36vh); box-shadow: 0 6px 18px #0006; }
+    .pv-docked { scroll-padding-top: calc(var(--pinned) + min(62.5vw, 36vh) + 10px); }
+    .pv-docked .pv-study, .pv-docked .pv-part, .pv-docked .layer { scroll-margin-top: calc(var(--pinned) + min(62.5vw, 36vh) + 10px); }
+}
+@media (min-width: 1000px) {
+    .pv-below { padding-inline-end: 42vw; }
+    .pv-docked .pv-dock { position: fixed; z-index: 8; inset: calc(var(--pinned) + 18px) 64px auto auto; width: calc(42vw - 84px); height: calc((42vw - 84px) * .625); border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px #0007; }
+    [dir="rtl"] .pv-docked .pv-dock { inset: calc(var(--pinned) + 18px) 64px auto auto; }
+    .pv-docked.pv-past .pv-dock { opacity: 0; pointer-events: none; }
+    .pv-dock { transition: opacity .3s; }
+}
+.pv-below .layers-grid { grid-template-columns: 1fr; } .pv-below .layers-shield { max-width: 250px; margin-inline: auto; }
+.pv-below .layer .pv-group { margin-top: 12px; }
+.pv-film { display: block; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .pv-line { width: min(860px, 100%); min-height: 4.4em; margin: 10px auto 0; font-size: .86rem; line-height: 1.45; opacity: .9; }
 .tips-layer { --layer: #4caf6e; } .tips-layer[data-layer="1"] { --layer: #f0b23a; } .tips-layer[data-layer="2"] { --layer: #ff7a3d; }
 .tips-layer > h2 { padding-inline-start: 14px; border-inline-start: 6px solid var(--layer); }
@@ -954,10 +973,8 @@ body { padding-bottom: var(--dock); }
 .pv-layer > summary { position: relative; padding-inline-end: 56px; }
 .pv-layer > summary::after { content: "+"; position: absolute; inset-inline-end: 18px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--layer); border-radius: 50%; color: var(--layer); font: 800 1.5rem/1 var(--heading); }
 .pv-layer[open] > summary::after { content: "−"; }
-.pv-group { --layer: #4caf6e; margin-top: 22px; } .pv-group[data-layer="1"] { --layer: #f0b23a; } .pv-group[data-layer="2"] { --layer: #ff7a3d; }
-.pv-group h3 { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; font: 800 clamp(1.2rem, 2.2vw, 1.7rem) var(--heading); }
-.pv-group h3 i { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--layer); color: #08111f; font: 800 1.15rem var(--heading); }
-.pv-group .pv-study { margin: 0 0 10px; border-inline-start: 5px solid var(--layer); background: var(--panel); }
+.pv-group { margin-top: 12px; }
+.pv-group .pv-study { --layer: var(--tone); margin: 0 0 8px; background: var(--bg); }
 .pv-part { --layer: var(--accent); margin-top: 12px; border: 1px solid var(--control-border); border-radius: 14px; background: var(--panel); scroll-margin-top: calc(var(--pinned, 80px) + 12px); }
 .pv-part > summary { position: relative; display: block; padding: 16px 60px 16px 20px; cursor: pointer; list-style: none; font: 800 clamp(1.05rem, 1.7vw, 1.35rem) var(--heading); }
 [dir="rtl"] .pv-part > summary { padding: 16px 20px 16px 60px; }
