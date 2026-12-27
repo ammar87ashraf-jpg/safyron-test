@@ -78,9 +78,16 @@ if (cover) {
         // the words of welcome stay on the first pictures, and come back when the film is over
         welcome.classList.toggle('gone', movie.currentTime > 3.2 && !movie.ended);
     };
+    // the line under the picture shows how far the film is, and moves it forward or back
+    const seek = cover.querySelector('[data-pv-seek]');
+    let dragging = false;
+    const place = () => { if (!dragging && movie.duration) seek.value = Math.round(movie.currentTime / movie.duration * 1000); seek.style.setProperty('--done', seek.value / 10 + '%'); };
+    seek.addEventListener('input', () => { dragging = true; if (movie.duration) movie.currentTime = seek.value / 1000 * movie.duration; seek.style.setProperty('--done', seek.value / 10 + '%'); follow(); awake(); });
+    for (const kind of ['change', 'pointerup', 'touchend']) seek.addEventListener(kind, () => { dragging = false; });
+    movie.addEventListener('timeupdate', place);
     movie.addEventListener('timeupdate', follow);
     let frame = 0;
-    const run = () => { follow(); frame = movie.paused ? 0 : requestAnimationFrame(run); };
+    const run = () => { follow(); place(); frame = movie.paused ? 0 : requestAnimationFrame(run); };
     movie.addEventListener('playing', () => { if (!frame) run(); });
     // the film starts silent; the small loudspeaker turns its voice on and off without starting it again
     sound.addEventListener('click', () => { movie.muted = !movie.muted; if (movie.paused) movie.play().catch(() => {}); });
@@ -88,8 +95,14 @@ if (cover) {
     pause.addEventListener('click', () => { if (movie.paused) movie.play().catch(() => {}); else movie.pause(); });
     for (const kind of ['play', 'pause']) movie.addEventListener(kind, () => pause.setAttribute('aria-pressed', String(movie.paused)));
     // a click on the picture opens the film large in the middle of the window; the cross, the dark surround or Escape closes it
-    const enlarge = (state) => document.documentElement.classList.toggle('pv-open', state);
-    movie.addEventListener('click', () => enlarge(!document.documentElement.classList.contains('pv-open')));
+    const large = () => document.documentElement.classList.contains('pv-open');
+    // in the large film the sound, the pause and the line hide while it plays; a touch on the picture shows them for a few seconds
+    let hiding = 0;
+    function awake() { cover.classList.remove('pv-quiet'); clearTimeout(hiding); if (large()) hiding = setTimeout(() => { if (large() && !movie.paused && !dragging) cover.classList.add('pv-quiet'); }, 3500); }
+    const enlarge = (state) => { document.documentElement.classList.toggle('pv-open', state); awake(); };
+    movie.addEventListener('click', () => { if (large()) awake(); else enlarge(true); });
+    for (const control of cover.querySelectorAll('.pv-controls button')) control.addEventListener('click', awake);
+    for (const kind of ['play', 'pause']) movie.addEventListener(kind, awake);
     cover.querySelector('[data-pv-close]').addEventListener('click', () => enlarge(false));
     cover.querySelector('[data-pv-shade]').addEventListener('click', () => enlarge(false));
     addEventListener('keydown', (event) => { if (event.key === 'Escape') enlarge(false); });
@@ -347,7 +360,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=9c34ed4225').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=e8d402a89b').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -439,7 +452,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=9c34ed4225')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=e8d402a89b')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -598,7 +611,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=9c34ed4225'));
+                ({ startScene } = await import('./scene3d.js?v=e8d402a89b'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
