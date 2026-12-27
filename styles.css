@@ -936,8 +936,9 @@ body { padding-bottom: var(--dock); }
 .pv-hero { padding-block: clamp(26px, 5vw, 64px) clamp(20px, 3vw, 40px); text-align: center; }
 .pv-hero h1 { margin-inline: auto; max-width: 20ch; font-size: clamp(1.9rem, 4.4vw, 3.6rem); }
 .pv-hero .lives { margin-top: 12px; }
-.pv-screen { position: relative; width: min(860px, 100%); margin: 24px auto 0; }
-.pv-film { display: block; width: 100%; aspect-ratio: 8 / 5; border-radius: 16px; border: 1px solid var(--line); background: #000; }
+/* the film runs from one edge of the window to the other, with no frame */
+.pv-screen { position: relative; width: 100vw; margin: 24px 0 0; margin-inline-start: calc(50% - 50vw); }
+.pv-film { display: block; width: 100%; aspect-ratio: 8 / 5; max-height: 82vh; object-fit: cover; background: #000; }
 .pv-sound { position: absolute; inset-inline-end: 12px; top: 12px; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--action-fill); color: var(--accent-ink); font: 800 .9rem var(--heading); cursor: pointer; }
 .pv-sound[hidden] { display: none; }
 .pv-line { width: min(860px, 100%); min-height: 4.4em; margin: 10px auto 0; font-size: .86rem; line-height: 1.45; opacity: .9; }
@@ -976,7 +977,7 @@ body { padding-bottom: var(--dock); }
 
 /* the office of the expert, on the tips page */
 .office { margin-bottom: clamp(20px, 4vw, 48px); background: #070d18; }
-.office-stage { position: relative; width: 100%; max-width: 1280px; margin-inline: auto; aspect-ratio: 16 / 10; max-height: 76vh; overflow: hidden; }
+.office-stage { position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 80vh; overflow: hidden; }
 .office-stage canvas { display: block; width: 100%; height: 100%; }
 .office[data-office="off"] .office-stage, .office:not([data-office="ready"]) .office-stage:empty { aspect-ratio: auto; height: 0; }
 .office-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-block: 14px 18px; }
