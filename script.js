@@ -26,9 +26,9 @@ function toggleMenu(open) {
 function oneAtATime(doors) {
     for (const door of doors) door.addEventListener('toggle', () => { if (door.open) for (const other of doors) if (other !== door) other.open = false; });
 }
-const layerDoors = [...document.querySelectorAll('.pv-layer')];
-oneAtATime(layerDoors);
-for (const layer of layerDoors) oneAtATime([...layer.querySelectorAll('.pv-study')]);
+oneAtATime([...document.querySelectorAll('.pv-subjects .pv-study')]);
+oneAtATime([...document.querySelectorAll('.pv-part')]);
+oneAtATime([...document.querySelectorAll('.tip-cat')]);
 for (const group of document.querySelectorAll('.pv-folds')) oneAtATime([...group.querySelectorAll('.pv-study')]);
 for (const study of document.querySelectorAll('.pv-study')) {
     study.addEventListener('toggle', () => { const clip = study.querySelector('video'); if (!clip) return; if (study.open) clip.play().catch(() => {}); else clip.pause(); });
@@ -59,7 +59,7 @@ if (cover) {
 
 /* Tips page: the office of the expert, in 3D when the browser can draw it. Its links work without it. */
 const office = document.querySelector('[data-office]');
-if (office) import('./office3d.js?v=40a1c5a446').then(({ startOffice }) => startOffice(office)).then((scene) => { window.safyronOffice = scene; }).catch(() => office.setAttribute('data-office', 'off'));
+if (office) import('./office3d.js?v=3949afcc30').then(({ startOffice }) => startOffice(office)).then((scene) => { window.safyronOffice = scene; }).catch(() => office.setAttribute('data-office', 'off'));
 
 const studies = document.querySelector('#deluge');
 followMascot(document.querySelector('[data-mascot]'), studies);
@@ -296,7 +296,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=40a1c5a446').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=3949afcc30').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -377,7 +377,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=40a1c5a446').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=3949afcc30').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -434,20 +434,21 @@ if (newsBar) {
     show();
 }
 
+/* A link can point inside closed folds: a click on it opens them, then goes there. */
+const reveal = (stop) => {
+    if (!stop?.closest('details')) return;
+    for (let door = stop.closest('details'); door; door = door.parentElement.closest('details')) door.open = true;
+    setTimeout(() => stop.scrollIntoView(), 80);
+};
+document.addEventListener('click', (event) => { const link = event.target.closest?.('a[href^="#"]'); if (link && link.hash.length > 1) reveal(document.getElementById(decodeURIComponent(link.hash.slice(1)))); });
+if (location.hash.length > 1) reveal(document.getElementById(decodeURIComponent(location.hash.slice(1))));
+
 /* Ribbon of the home page: the section being read is marked, and shown for a moment when it changes. */
 const ribbon = document.querySelector('[data-ribbon]');
 if (ribbon) {
     const strip = ribbon.firstElementChild, { links, copies, pause } = runAround(ribbon, strip, 38);
     const stops = links.map((link) => document.querySelector(link.hash));
     let queued = 0, current = -1;
-    // a stop can sit inside closed folds: a click on its name opens them, then goes there
-    const reveal = (stop) => {
-        if (!stop?.closest('details')) return;
-        for (let door = stop.closest('details'); door; door = door.parentElement.closest('details')) door.open = true;
-        setTimeout(() => stop.scrollIntoView(), 80);
-    };
-    ribbon.addEventListener('click', (event) => { const link = event.target.closest('a[href^="#"]'); if (link) reveal(document.querySelector(link.hash)); });
-    if (location.hash.length > 1) reveal(document.getElementById(decodeURIComponent(location.hash.slice(1))));
 
     const mark = () => {
         queued = 0;
@@ -535,7 +536,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=40a1c5a446'));
+                ({ startScene } = await import('./scene3d.js?v=3949afcc30'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
