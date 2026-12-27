@@ -29,29 +29,37 @@ function oneAtATime(doors) {
 const layerDoors = [...document.querySelectorAll('.pv-layer')];
 oneAtATime(layerDoors);
 for (const layer of layerDoors) oneAtATime([...layer.querySelectorAll('.pv-study')]);
+for (const group of document.querySelectorAll('.pv-folds')) oneAtATime([...group.querySelectorAll('.pv-study')]);
 for (const study of document.querySelectorAll('.pv-study')) {
-    study.addEventListener('toggle', () => { const clip = study.querySelector('video'); if (study.open) clip.play().catch(() => {}); else clip.pause(); });
+    study.addEventListener('toggle', () => { const clip = study.querySelector('video'); if (!clip) return; if (study.open) clip.play().catch(() => {}); else clip.pause(); });
 }
+
+const bigScreen = () => matchMedia('(min-width: 900px)').matches && !navigator.connection?.saveData;
 
 /* The film at the top of the home page starts by itself, silent, on its cover picture. One button gives
    it its voice from the beginning; the words being said are written under it. */
 const cover = document.querySelector('[data-pv-film]');
 if (cover) {
     const movie = cover.querySelector('video'), sound = cover.querySelector('[data-pv-sound]'), line = document.querySelector('[data-pv-line]');
-    const parts = JSON.parse(cover.dataset.parts);
+    const parts = JSON.parse(cover.dataset.parts), welcome = cover.querySelector('[data-pv-welcome]');
     let shown = -1;
     movie.addEventListener('timeupdate', () => {
         const now = parts.reduce((found, each, index) => each.at <= movie.currentTime + 0.05 ? index : found, 0);
         if (now !== shown) { shown = now; line.textContent = parts[now].text; }
+        // the words of welcome stay on the opening picture, and come back when the film is over
+        welcome.classList.toggle('gone', movie.currentTime > 3.2 && !movie.ended);
     });
     sound.addEventListener('click', () => { movie.muted = false; movie.currentTime = 0; movie.play().catch(() => {}); });
     movie.addEventListener('volumechange', () => { sound.hidden = !movie.muted; });
-    if (matchMedia('(prefers-reduced-motion: no-preference)').matches && !navigator.connection?.saveData) movie.play().catch(() => {});
+    // The film starts by itself. A phone that saves power or data can refuse that: the first touch starts it then.
+    const start = () => { if (movie.paused && !movie.currentTime) movie.play().catch(() => {}); };
+    start();
+    for (const kind of ['pointerup', 'touchend', 'keydown']) addEventListener(kind, start, { once: true, passive: true });
 }
 
 /* Tips page: the office of the expert, in 3D when the browser can draw it. Its links work without it. */
 const office = document.querySelector('[data-office]');
-if (office) import('./office3d.js?v=25aefea9c8').then(({ startOffice }) => startOffice(office)).then((scene) => { window.safyronOffice = scene; }).catch(() => office.setAttribute('data-office', 'off'));
+if (office) import('./office3d.js?v=40a1c5a446').then(({ startOffice }) => startOffice(office)).then((scene) => { window.safyronOffice = scene; }).catch(() => office.setAttribute('data-office', 'off'));
 
 const studies = document.querySelector('#deluge');
 followMascot(document.querySelector('[data-mascot]'), studies);
@@ -288,7 +296,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=25aefea9c8').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=40a1c5a446').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -369,7 +377,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=25aefea9c8').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=40a1c5a446').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -432,12 +440,20 @@ if (ribbon) {
     const strip = ribbon.firstElementChild, { links, copies, pause } = runAround(ribbon, strip, 38);
     const stops = links.map((link) => document.querySelector(link.hash));
     let queued = 0, current = -1;
+    // a stop can sit inside closed folds: a click on its name opens them, then goes there
+    const reveal = (stop) => {
+        if (!stop?.closest('details')) return;
+        for (let door = stop.closest('details'); door; door = door.parentElement.closest('details')) door.open = true;
+        setTimeout(() => stop.scrollIntoView(), 80);
+    };
+    ribbon.addEventListener('click', (event) => { const link = event.target.closest('a[href^="#"]'); if (link) reveal(document.querySelector(link.hash)); });
+    if (location.hash.length > 1) reveal(document.getElementById(decodeURIComponent(location.hash.slice(1))));
 
     const mark = () => {
         queued = 0;
         const line = innerHeight * .55;
         let index = -1;
-        stops.forEach((stop, i) => { if (stop.getBoundingClientRect().top < line) index = i; });
+        stops.forEach((stop, i) => { if ((stop.checkVisibility?.() ?? stop.getClientRects().length > 0) && stop.getBoundingClientRect().top < line) index = i; });
         if (index === current) return;
         for (const list of [links, copies]) { list[current]?.removeAttribute('aria-current'); list[index]?.setAttribute('aria-current', 'location'); }
         current = index;
@@ -519,7 +535,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=25aefea9c8'));
+                ({ startScene } = await import('./scene3d.js?v=40a1c5a446'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -627,7 +643,7 @@ function followStudies(root) {
             held = !paused();
             if (held) pause.click();
             dialog.showModal();
-            if (!movie.src) movie.src = movie.dataset.src;
+            if (!movie.src) movie.src = movie.dataset.wide && bigScreen() ? movie.dataset.wide : movie.dataset.src;
             playing = -1;
             follow();
             start();
