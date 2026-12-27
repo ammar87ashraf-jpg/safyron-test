@@ -21,47 +21,32 @@ function toggleMenu(open) {
     menuToggle.setAttribute('aria-expanded', String(open));
 }
 
-/* Home page: each part is closed under a button that carries its title, and opens on a click.
-   A link to something inside a closed part opens it first. Without this script every part is open. */
-const folds = [...document.querySelectorAll('.homepage [data-fold]')].map((part) => {
-    const title = part.querySelector('h2'), button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'fold';
-    button.setAttribute('aria-expanded', 'false');
-    button.innerHTML = '<span></span><i aria-hidden="true"></i>';
-    button.firstChild.textContent = title.textContent;
-    title.setAttribute('data-fold-title', '');
-    part.prepend(button);
-    const open = (state) => {
-        part.toggleAttribute('data-open', state);
-        button.setAttribute('aria-expanded', String(state));
-        // what is inside measures itself again now that it has a size
-        dispatchEvent(new Event('resize'));
-        dispatchEvent(new Event('scroll'));
-    };
-    button.addEventListener('click', () => open(!part.hasAttribute('data-open')));
-    return { part, open };
-});
-function unfold(hash) {
-    let target = null;
-    try { target = hash.length > 1 ? document.querySelector(hash) : null; } catch { /* not an address of this page */ }
-    const fold = target && folds.find(({ part }) => part.contains(target));
-    if (fold && !fold.part.hasAttribute('data-open')) fold.open(true);
+/* Home page: one layer open at a time, one study open at a time in its layer, and the clip of a study
+   plays while it is open. */
+function oneAtATime(doors) {
+    for (const door of doors) door.addEventListener('toggle', () => { if (door.open) for (const other of doors) if (other !== door) other.open = false; });
 }
-if (folds.length) {
-    document.addEventListener('click', (event) => {
-        const link = event.target.closest?.('a[href^="#"]');
-        if (link) unfold(link.getAttribute('href'));
-    }, true);
-    addEventListener('hashchange', () => unfold(location.hash));
-    unfold(location.hash);
-}
-
-/* Proposed home page: one layer open at a time, and the clip of a study plays while it is open. */
 const layerDoors = [...document.querySelectorAll('.pv-layer')];
-for (const door of layerDoors) door.addEventListener('toggle', () => { if (door.open) for (const other of layerDoors) if (other !== door) other.open = false; });
+oneAtATime(layerDoors);
+for (const layer of layerDoors) oneAtATime([...layer.querySelectorAll('.pv-study')]);
 for (const study of document.querySelectorAll('.pv-study')) {
     study.addEventListener('toggle', () => { const clip = study.querySelector('video'); if (study.open) clip.play().catch(() => {}); else clip.pause(); });
+}
+
+/* The film at the top of the home page starts by itself, silent, on its cover picture. One button gives
+   it its voice from the beginning; the words being said are written under it. */
+const cover = document.querySelector('[data-pv-film]');
+if (cover) {
+    const movie = cover.querySelector('video'), sound = cover.querySelector('[data-pv-sound]'), line = document.querySelector('[data-pv-line]');
+    const parts = JSON.parse(cover.dataset.parts);
+    let shown = -1;
+    movie.addEventListener('timeupdate', () => {
+        const now = parts.reduce((found, each, index) => each.at <= movie.currentTime + 0.05 ? index : found, 0);
+        if (now !== shown) { shown = now; line.textContent = parts[now].text; }
+    });
+    sound.addEventListener('click', () => { movie.muted = false; movie.currentTime = 0; movie.play().catch(() => {}); });
+    movie.addEventListener('volumechange', () => { sound.hidden = !movie.muted; });
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches && !navigator.connection?.saveData) movie.play().catch(() => {});
 }
 
 const studies = document.querySelector('#deluge');
@@ -299,7 +284,7 @@ function followMascot(root, section) {
     for (const button of root.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=5044018350').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=7a281801d3').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -380,7 +365,7 @@ function followMascot(root, section) {
     }
     // he is modelled in 3D; the still picture stays for data saving or without WebGL
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : import('./mascot3d.js?v=5044018350').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : import('./mascot3d.js?v=7a281801d3').then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -448,7 +433,7 @@ if (ribbon) {
         queued = 0;
         const line = innerHeight * .55;
         let index = -1;
-        stops.forEach((stop, i) => { if (stop.getClientRects().length && stop.getBoundingClientRect().top < line) index = i; });
+        stops.forEach((stop, i) => { if (stop.getBoundingClientRect().top < line) index = i; });
         if (index === current) return;
         for (const list of [links, copies]) { list[current]?.removeAttribute('aria-current'); list[index]?.setAttribute('aria-current', 'location'); }
         current = index;
@@ -530,7 +515,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=5044018350'));
+                ({ startScene } = await import('./scene3d.js?v=7a281801d3'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';

@@ -1,8 +1,6 @@
 (() => {
     const storageKey = 'safyron-theme';
     const root = document.documentElement;
-    // the home page keeps its parts closed until the visitor opens them (see script.js)
-    root.classList.add('folds');
     const system = matchMedia('(prefers-color-scheme: dark)');
     const themeColor = document.querySelector('meta[name="theme-color"]');
     const colors = { dark: '#050b16', light: '#ffffff' };
