@@ -1201,3 +1201,7 @@ html:not(.pv-open):not(.pv-mini) .pv-dock:not(:fullscreen) .pv-controls { paddin
   .pv-welcome { padding: 44px 12px 20px; }
   .pv-welcome strong { font-size: .95rem; } .pv-welcome span { font-size: .7rem; }
 }
+/* when the film is over the words of welcome sit at the bottom on a dark veil, in place of the subtitle */
+html.pv-ended .pv-welcome { inset: auto 0 0; padding: 70px 16px 84px; background: linear-gradient(#0000, #050b16e6 45%); }
+html.pv-ended:not(.pv-mini) .pv-dock .pv-line, html.pv-ended.pv-open .pv-dock .pv-line { display: none; }
+@media (max-width: 640px) { html.pv-ended .pv-welcome { padding: 50px 12px 98px; } }

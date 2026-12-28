@@ -89,6 +89,8 @@ if (cover) {
         for (const { span, group } of pieces) span.hidden = group !== current;
         // the words of welcome stay on the first pictures, and come back when the film is over
         welcome.classList.toggle('gone', movie.currentTime > 3.2 && !movie.ended);
+        // at the end the same sentence is written in the welcome words: the subtitle steps aside
+        document.documentElement.classList.toggle('pv-ended', movie.ended);
     };
     // the line under the picture shows how far the film is, and moves it forward or back
     const seek = cover.querySelector('[data-pv-seek]');
@@ -402,7 +404,7 @@ function followMascot(root, section) {
     for (const button of document.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=aea2858e00').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=a0c927985a').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -494,7 +496,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=aea2858e00')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=a0c927985a')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     // on the page of the film he comes in at once, invites the visitor to watch it and goes out again; he is back as soon as the page is scrolled down
     if (!film) { Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update); return; }
@@ -673,7 +675,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=aea2858e00'));
+                ({ startScene } = await import('./scene3d.js?v=a0c927985a'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -928,7 +930,7 @@ if (contact) {
     const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        import('./shield3d.js?v=aea2858e00').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
+        import('./shield3d.js?v=a0c927985a').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
     }, { rootMargin: '500px 0px' });
     near.observe(root);
 })();
