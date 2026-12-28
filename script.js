@@ -130,6 +130,7 @@ if (cover) {
         movie.currentTime = Math.max(0, Math.min(movie.duration - 0.5, movie.currentTime + (event.clientX > box.left + box.width / 2 ? 10 : -10)));
         follow(); place(); awake();
     });
+    cover.querySelector('[data-pv-again]').addEventListener('click', () => { movie.currentTime = 0; movie.play().catch(() => {}); follow(); place(); });
     cover.querySelector('[data-pv-large]').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else enlarge(!large()); });
     cover.querySelector('[data-pv-full]').addEventListener('click', () => {
         if (document.fullscreenElement) document.exitFullscreen();
@@ -401,7 +402,7 @@ function followMascot(root, section) {
     for (const button of document.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=78fd168923').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=aea2858e00').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -493,9 +494,29 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=78fd168923')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=aea2858e00')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
-    Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
+    // on the page of the film he comes in at once, invites the visitor to watch it and goes out again; he is back as soon as the page is scrolled down
+    if (!film) { Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update); return; }
+    let out = 0, gone = false, from = null;
+    setTimeout(() => { from = scrollY; }, 700);                 // after the page has put the film in place
+    const leave = () => {
+        if (closed() || chatting() || carried || away) return;
+        clearTimeout(hide); clearTimeout(idle);
+        root.setAttribute('data-quiet', ''); root.removeAttribute('data-talking');
+        away = gone = true;
+        walkTo(door(), () => { if (gone) root.setAttribute('data-wait', ''); });
+    };
+    const back = () => {
+        if (from === null || scrollY < from + 60) return;
+        removeEventListener('scroll', back);
+        clearTimeout(out);
+        if (!gone) return;
+        gone = false; root.removeAttribute('data-wait');
+        place(door()); enter(home(), () => speak(current));
+    };
+    addEventListener('scroll', back, { passive: true });
+    Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 1200))]).then(() => { update(); out = setTimeout(leave, calm.matches ? 10000 : 15000); });
 }
 
 if (studies?.id === 'deluge') followStudies(studies);
@@ -652,7 +673,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=78fd168923'));
+                ({ startScene } = await import('./scene3d.js?v=aea2858e00'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -907,7 +928,7 @@ if (contact) {
     const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        import('./shield3d.js?v=78fd168923').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
+        import('./shield3d.js?v=aea2858e00').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
     }, { rootMargin: '500px 0px' });
     near.observe(root);
 })();
