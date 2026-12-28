@@ -93,7 +93,8 @@ if (cover) {
     // the line under the picture shows how far the film is, and moves it forward or back
     const seek = cover.querySelector('[data-pv-seek]');
     let dragging = false;
-    const place = () => { if (!dragging && movie.duration) seek.value = Math.round(movie.currentTime / movie.duration * 1000); seek.style.setProperty('--done', seek.value / 10 + '%'); };
+    const clock = cover.querySelector('[data-pv-time]'), minutes = (seconds) => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
+    const place = () => { if (!dragging && movie.duration) seek.value = Math.round(movie.currentTime / movie.duration * 1000); seek.style.setProperty('--done', seek.value / 10 + '%'); if (movie.duration) clock.textContent = minutes(movie.currentTime) + ' / ' + minutes(movie.duration); };
     seek.addEventListener('input', () => { dragging = true; if (movie.duration) movie.currentTime = seek.value / 1000 * movie.duration; seek.style.setProperty('--done', seek.value / 10 + '%'); follow(); awake(); });
     for (const kind of ['change', 'pointerup', 'touchend']) seek.addEventListener(kind, () => { dragging = false; });
     movie.addEventListener('timeupdate', place);
@@ -119,7 +120,22 @@ if (cover) {
     }
     // a click on the picture opens the film large and starts it again from the beginning, with its voice
     const fromStart = () => { enlarge(true); movie.currentTime = 0; movie.muted = false; movie.play().catch(() => {}); };
-    movie.addEventListener('click', () => { if (large()) awake(); else fromStart(); });
+    // in the small window a click only makes the film large again, where it was; two quick clicks on the right half move ten seconds forward, on the left half ten seconds back
+    const dock = cover.querySelector('.pv-dock'), small = () => document.documentElement.classList.contains('pv-mini');
+    let opened = 0;
+    movie.addEventListener('click', () => { if (large() || document.fullscreenElement) awake(); else { opened = Date.now(); if (small()) enlarge(true); else fromStart(); } });
+    movie.addEventListener('dblclick', (event) => {
+        if (!(large() || document.fullscreenElement) || Date.now() - opened < 700 || !movie.duration) return;
+        const box = movie.getBoundingClientRect();
+        movie.currentTime = Math.max(0, Math.min(movie.duration - 0.5, movie.currentTime + (event.clientX > box.left + box.width / 2 ? 10 : -10)));
+        follow(); place(); awake();
+    });
+    cover.querySelector('[data-pv-large]').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else enlarge(!large()); });
+    cover.querySelector('[data-pv-full]').addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (dock.requestFullscreen) dock.requestFullscreen().catch(() => {});
+        else movie.webkitEnterFullscreen?.();
+    });
     document.querySelector('[data-pv-hint]')?.addEventListener('click', fromStart);
     // once the visitor has scrolled past the film it goes on in a small window in the corner, which can be closed and opened again
     const root = document.documentElement;
@@ -385,7 +401,7 @@ function followMascot(root, section) {
     for (const button of document.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=641fbba7e2').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=78fd168923').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -477,7 +493,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=641fbba7e2')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=78fd168923')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -636,7 +652,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=641fbba7e2'));
+                ({ startScene } = await import('./scene3d.js?v=78fd168923'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -891,7 +907,7 @@ if (contact) {
     const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        import('./shield3d.js?v=641fbba7e2').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
+        import('./shield3d.js?v=78fd168923').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
     }, { rootMargin: '500px 0px' });
     near.observe(root);
 })();
