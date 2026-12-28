@@ -91,7 +91,7 @@ if (cover) {
     movie.addEventListener('playing', () => { if (!frame) run(); });
     // the film starts silent; the small loudspeaker turns its voice on and off without starting it again
     sound.addEventListener('click', () => { movie.muted = !movie.muted; if (movie.paused) movie.play().catch(() => {}); });
-    movie.addEventListener('volumechange', () => sound.setAttribute('aria-pressed', String(!movie.muted)));
+    movie.addEventListener('volumechange', () => { sound.setAttribute('aria-pressed', String(!movie.muted)); cover.classList.toggle('pv-sounding', !movie.muted); });
     pause.addEventListener('click', () => { if (movie.paused) movie.play().catch(() => {}); else movie.pause(); });
     for (const kind of ['play', 'pause']) movie.addEventListener(kind, () => pause.setAttribute('aria-pressed', String(movie.paused)));
     // a click on the picture opens the film large in the middle of the window; the cross, the dark surround or Escape closes it
@@ -100,10 +100,22 @@ if (cover) {
     let hiding = 0;
     function awake() { cover.classList.remove('pv-quiet'); clearTimeout(hiding); if (large()) hiding = setTimeout(() => { if (large() && !movie.paused && !dragging) cover.classList.add('pv-quiet'); }, 3500); }
     const enlarge = (state) => { document.documentElement.classList.toggle('pv-open', state); awake(); };
-    movie.addEventListener('click', () => { if (large()) awake(); else enlarge(true); });
+    // on a computer the page opens on the film: the slogan stays just above it, one turn of the wheel away
+    if (matchMedia('(min-width: 900px)').matches && !location.hash && scrollY < 4) {
+        const bar = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+        scrollTo({ top: cover.getBoundingClientRect().top + scrollY - bar('--header-height') - bar('--ribbon'), behavior: 'instant' });
+    }
+    // a click on the picture opens the film large and starts it again from the beginning, with its voice
+    const fromStart = () => { enlarge(true); movie.currentTime = 0; movie.muted = false; movie.play().catch(() => {}); };
+    movie.addEventListener('click', () => { if (large()) awake(); else fromStart(); });
+    document.querySelector('[data-pv-hint]')?.addEventListener('click', fromStart);
+    // once the visitor has scrolled past the film it goes on in a small window in the corner, which can be closed and opened again
+    const root = document.documentElement;
+    new IntersectionObserver(([entry]) => { root.classList.toggle('pv-mini', !entry.isIntersecting && entry.boundingClientRect.top < 0); }, { threshold: 0.15 }).observe(cover);
+    cover.querySelector('[data-pv-reopen]').addEventListener('click', () => { root.classList.remove('pv-mini-off'); if (movie.paused) movie.play().catch(() => {}); });
     for (const control of cover.querySelectorAll('.pv-controls button')) control.addEventListener('click', awake);
     for (const kind of ['play', 'pause']) movie.addEventListener(kind, awake);
-    cover.querySelector('[data-pv-close]').addEventListener('click', () => enlarge(false));
+    cover.querySelector('[data-pv-close]').addEventListener('click', () => { if (large()) enlarge(false); else { root.classList.add('pv-mini-off'); movie.pause(); } });
     cover.querySelector('[data-pv-shade]').addEventListener('click', () => enlarge(false));
     addEventListener('keydown', (event) => { if (event.key === 'Escape') enlarge(false); });
     // The film starts by itself. A phone that saves power or data can refuse that: the first touch starts it then.
@@ -361,7 +373,7 @@ function followMascot(root, section) {
     for (const button of document.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=14cbe78878').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=14a5645b86').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -453,7 +465,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=14cbe78878')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=14a5645b86')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -612,7 +624,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=14cbe78878'));
+                ({ startScene } = await import('./scene3d.js?v=14a5645b86'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -867,7 +879,10 @@ if (contact) {
     const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        import('./shield3d.js?v=14cbe78878').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
+        import('./shield3d.js?v=14a5645b86').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
     }, { rootMargin: '500px 0px' });
     near.observe(root);
 })();
+
+/* The two arrows at the end of the news bar go back to the page before, or forward again. */
+for (const arrow of document.querySelectorAll('[data-page-go]')) arrow.addEventListener('click', () => history.go(Number(arrow.dataset.pageGo)));
