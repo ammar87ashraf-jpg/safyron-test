@@ -166,7 +166,7 @@ function followMascot(root, section) {
         root.style.setProperty('--bubble-left', Math.max(8 - x, Math.min(width() - 8 - bubble - x, (walker.offsetWidth - bubble) / 2)) + 'px');
         root.toggleAttribute('data-bubble-right', x + walker.offsetWidth / 2 < width() / 2);
     }
-    /* A stroll is slower, and its name says how he walks: thinking, calm, with the extinguisher or about to greet. */
+    /* A stroll is slower, and its name says how he walks: thinking, calm or about to greet. */
     function walkTo(target, then, stroll = '') {
         const distance = Math.abs(target - x);
         act();
@@ -182,8 +182,8 @@ function followMascot(root, section) {
         });
     }
     /* Comes in slowly from the side, never twice in a row the same way: thinking with a hand on his chin,
-       hands behind his back, with a small extinguisher that he shows on arriving, or with a wave. */
-    const ways = { thinking: [['think', 1.3], ['smile', 1.5]], calm: [['smile', 1.6]], ext: [['ext', 3.4], ['smile', 1.2]], hello: [['wave', 1.7], ['smile', 0.9]] };
+       hands behind his back, or with a wave. */
+    const ways = { thinking: [['think', 1.3], ['smile', 1.5]], calm: [['smile', 1.6]], hello: [['wave', 1.7], ['smile', 0.9]] };
     let lastWay = '';
     function enter(target, then) {
         if (calm.matches) { place(target); then(); return; }
@@ -361,7 +361,7 @@ function followMascot(root, section) {
     for (const button of document.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=892ec40715').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=14cbe78878').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -453,7 +453,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=892ec40715')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=14cbe78878')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -612,7 +612,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=892ec40715'));
+                ({ startScene } = await import('./scene3d.js?v=14cbe78878'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -867,7 +867,7 @@ if (contact) {
     const near = new IntersectionObserver(([entry]) => {
         if (!entry.isIntersecting) return;
         near.disconnect();
-        import('./shield3d.js?v=892ec40715').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
+        import('./shield3d.js?v=14cbe78878').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
     }, { rootMargin: '500px 0px' });
     near.observe(root);
 })();
