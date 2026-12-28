@@ -361,7 +361,7 @@ function followMascot(root, section) {
     for (const button of document.querySelectorAll('[data-chat-open]')) {
         button.addEventListener('click', async () => {
             try {
-                chat ||= import('./chat.js?v=0b60847c24').then(({ startChat }) => startChat(panel, root));
+                chat ||= import('./chat.js?v=88aeea5c9f').then(({ startChat }) => startChat(panel, root));
                 (await chat).open(button.dataset.chatOpen, button);
             } catch (error) {
                 console.error('Unable to open the chat', error);
@@ -453,7 +453,7 @@ function followMascot(root, section) {
     const film = document.querySelector('.pv-film');
     const ready = !film || !film.paused && film.currentTime > 0 ? Promise.resolve() : new Promise((resolve) => { film.addEventListener('playing', resolve, { once: true }); setTimeout(resolve, 8000); });
     const begin = navigator.connection?.saveData ? Promise.resolve()
-        : ready.then(() => import('./mascot3d.js?v=0b60847c24')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
+        : ready.then(() => import('./mascot3d.js?v=88aeea5c9f')).then(({ startMascot }) => startMascot(root, toggle, { still: calm.matches })).catch(() => {});
     // he comes in once he is drawn, or after three seconds at the latest
     Promise.race([begin, new Promise((resolve) => setTimeout(resolve, 3000))]).then(update);
 }
@@ -612,7 +612,7 @@ function followStudies(root) {
                 const probe = document.createElement('canvas').getContext('webgl2');
                 if (!probe) { unavailable = true; return; }
                 probe.getExtension('WEBGL_lose_context')?.loseContext();
-                ({ startScene } = await import('./scene3d.js?v=0b60847c24'));
+                ({ startScene } = await import('./scene3d.js?v=88aeea5c9f'));
             }
             if (!wide.matches || !animated()) return;
             root.dataset.scene = 'loading';
@@ -858,3 +858,16 @@ if (contact) {
             if (link.pathname === location.pathname && link.hash) { event.preventDefault(); location.hash = link.hash; reveal(document.getElementById(decodeURIComponent(link.hash.slice(1)))); } });
     }
 }
+
+/* The glass shield of the three layers is drawn in 3D once its section comes near;
+   its still picture stays for data saving or without WebGL. */
+(() => {
+    const root = document.querySelector('[data-shield]');
+    if (!root || navigator.connection?.saveData || !('IntersectionObserver' in window)) return;
+    const near = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        import('./shield3d.js?v=88aeea5c9f').then(({ startShield }) => startShield(root, { still: matchMedia('(prefers-reduced-motion: reduce)').matches })).catch(() => {});
+    }, { rootMargin: '500px 0px' });
+    near.observe(root);
+})();

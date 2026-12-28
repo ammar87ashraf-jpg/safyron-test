@@ -113,7 +113,13 @@ p { color: var(--muted); }
 .site-header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid var(--line); background: linear-gradient(var(--header-surface), var(--header-surface)), var(--bg); }
 .site-bar { display: flex; align-items: center; gap: 24px; min-height: var(--header-height); }
 .brand { flex: 0 0 auto; display: inline-flex; align-items: center; }
-.brand img { width: 152px; aspect-ratio: 320 / 113; object-fit: contain; }
+.brand { --logo: 152px; gap: calc(var(--logo) * .02); direction: ltr; }
+.brand img { width: calc(var(--logo) * .65); aspect-ratio: 324 / 112; object-fit: contain; }
+.logo-shield { flex: none; height: calc(var(--logo) * .38); aspect-ratio: 45 / 48; background: url(assets/logo-shield-turn.webp) 0 0 / 1200% 800%; animation: logo-x .75s steps(12, jump-none) infinite, logo-y 6s steps(8, jump-none) infinite; }
+@keyframes logo-x { to { background-position-x: 100%; } }
+@keyframes logo-y { to { background-position-y: 100%; } }
+@media (prefers-reduced-motion: reduce) { .logo-shield { animation: none; background: url(assets/logo-shield.png) center / contain no-repeat; } }
+@media print { .logo-shield { animation: none; background: url(assets/logo-shield.png) center / contain no-repeat; } }
 .logo-on-light, [data-theme="light"] .logo-on-dark { display: none; }
 [data-theme="light"] .logo-on-light { display: block; }
 .site-nav, .header-actions { display: flex; align-items: center; gap: clamp(12px, 2vw, 28px); }
@@ -228,14 +234,10 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 }
 /* Prevent, detect, protect: three nested shields beside the three layers. */
 .layers-grid { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: center; margin-top: 34px; }
-.layers-shield { width: 100%; height: auto; overflow: visible; }
 .layer-ring { fill: color-mix(in srgb, var(--tone) 16%, var(--bg)); stroke: var(--tone); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; transition: fill .25s; }
 [data-layer="0"] { --tone: var(--prevent); }
 [data-layer="1"] { --tone: var(--detect); }
 [data-layer="2"] { --tone: var(--protect); }
-.layers-shield .layer-heart { font-size: 13px; }
-.layers-shield text { fill: var(--text); font: 800 11px var(--heading); text-anchor: middle; letter-spacing: .08em; text-transform: uppercase; }
-[dir="rtl"] .layers-shield text { letter-spacing: 0; font-size: 12px; }
 .layer-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .layer { padding: 16px 18px; border: 1px solid var(--line); border-inline-start: 5px solid var(--tone); border-radius: 10px; background: var(--panel); transition: background .25s; }
 .layer h3 { margin-block: 4px 6px; font-size: 1.2rem; }
@@ -252,8 +254,6 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .layers:has(.layer[data-layer="0"]:hover) .layer-ring[data-layer="0"], .layers:has(.layer[data-layer="1"]:hover) .layer-ring[data-layer="1"], .layers:has(.layer[data-layer="2"]:hover) .layer-ring[data-layer="2"] { fill: color-mix(in srgb, var(--tone) 42%, var(--bg)); }
 .layer:hover, .layer:target { background: var(--raised); }
 .layer:target { border-color: var(--tone); }
-.layers-shield text { pointer-events: none; }
-.layers-shield a:hover .layer-ring, .layers-shield a:focus-visible .layer-ring { fill: color-mix(in srgb, var(--tone) 42%, var(--bg)); }
 @media (max-width: 760px) {
     .layers-grid { grid-template-columns: 1fr; }
     .shield3d { max-width: 250px; margin-inline: auto; }
@@ -413,7 +413,7 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 .footer-grid > div { display: grid; align-content: start; gap: 8px; }
 .footer-grid h2 { font-size: 1rem; margin: 6px 0; }
 .footer-grid a:not(.brand), .footer-bottom { color: var(--muted); font-size: .9rem; }
-.footer-grid .brand img { width: 174px; }
+.footer-grid .brand { --logo: 174px; }
 .footer-bottom { padding-block: 18px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); }
 .footer-bottom > div { display: flex; flex-wrap: wrap; gap: 16px; }
 
@@ -505,7 +505,7 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
     :root { --header-height: 66px; }
     .contact-bar { font-size: .88rem; }
     .wrap { width: calc(100% - 36px); }
-    .brand img { width: clamp(96px, 30vw, 136px); }
+    .brand { --logo: clamp(96px, 30vw, 136px); }
     .header-actions { gap: 5px; }
     .nav-contact { padding-inline: 10px; font-size: .83rem; }
     .locale { min-width: 32px; }
@@ -534,7 +534,7 @@ main [id][tabindex="-1"]:focus-visible { outline: none; }
 }
 @media (max-width: 480px) {
     .site-bar.wrap { width: calc(100% - 20px); gap: 0 4px; }
-    .site-bar .brand img { width: clamp(78px, 26vw, 110px); }
+    .site-bar .brand { --logo: clamp(78px, 26vw, 110px); }
     .header-actions { gap: 4px; }
     .nav-contact { padding-inline: 8px; }
 }
@@ -1065,21 +1065,14 @@ body { padding-bottom: var(--dock); }
 [dir="rtl"] .lesson-history { border-radius: 8px 0 0 8px; }
 .lesson-history b, .lesson-sources b { margin-inline-end: 6px; } .lesson-sources, .lesson-date { font-size: .82rem; opacity: .85; }
 .table-wrap { overflow-x: auto; } .table-wrap table { border-collapse: collapse; font-size: .88rem; } .table-wrap th, .table-wrap td { padding: 6px 10px; border: 1px solid var(--line); text-align: start; }
-/* the shield of the three layers is a solid object that turns: the layers on its face, the S of the logo on its back.
-   It is drawn in vectors, so it stays sharp on any screen, and only its transform moves. */
-.shield3d { position: relative; width: 100%; aspect-ratio: 240 / 244; perspective: 1100px; }
-.shield3d::after { content: ""; position: absolute; inset: auto 18% -7%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, #0007, #0000); }
-.shield-turn { position: absolute; inset: 0; transform-style: preserve-3d; animation: shield-turn 22s cubic-bezier(.5, 0, .25, 1) infinite; }
-.shield-turn > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.shield-turn .layers-shield { transform: translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.shield-back { transform: rotateY(180deg) translateZ(9px); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.shield-slice { transform: translateZ(calc((var(--i) - 3) * 2.6px)); pointer-events: none; }
-.shield-slice path { fill: #0a2550; stroke: #c9631f; stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-[data-theme="light"] .shield-slice path { fill: #1b4a8f; }
-.shield3d:hover .shield-turn, .shield3d:focus-within .shield-turn { animation-play-state: paused; }
-@keyframes shield-turn { 0% { transform: rotateY(-14deg); } 20% { transform: rotateY(14deg); } 40% { transform: rotateY(-10deg); } 54% { transform: rotateY(8deg); } 62% { transform: rotateY(180deg); } 72% { transform: rotateY(168deg); } 82% { transform: rotateY(192deg); } 90% { transform: rotateY(180deg); } 100% { transform: rotateY(346deg); } }
-@media (prefers-reduced-motion: reduce) { .shield-turn { animation: none; } }
-@media print { .shield-turn { animation: none; } }
+/* the shield of the three layers is a glass object in 3D that turns: the layers on its face, the S of the logo on its back.
+   The still picture shows until the model is drawn, and stays without WebGL. */
+.shield3d { position: relative; width: 100%; aspect-ratio: 1; }
+.shield3d::after { content: ""; position: absolute; inset: auto 22% 0; height: 5%; border-radius: 50%; background: radial-gradient(closest-side, #0006, #0000); }
+.shield-still, .shield-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.shield-canvas { touch-action: pan-y; cursor: grab; }
+.shield-live .shield-still { visibility: hidden; }
+@media print { .shield-canvas { display: none; } .shield-live .shield-still { visibility: visible; } }
 /* film: sound and pause are two small round icons in the top corner on the side where the page starts,
    away from the expert (bottom), from the side tabs (other side) and from the welcome words (bottom) */
 .pv-controls { position: absolute; inset-inline-start: 10px; top: 10px; display: flex; gap: 8px; }
@@ -1089,7 +1082,7 @@ body { padding-bottom: var(--dock); }
 /* phone header on one line: logo at the start, then languages, contact and three icons of the same size, evenly spread */
 @media (max-width: 640px) {
     .site-bar, .site-bar.wrap { flex-wrap: wrap; align-items: center; gap: 0 6px; width: calc(100% - 20px); }
-    .site-bar .brand { order: 0; } .site-bar .brand img { width: clamp(80px, 23vw, 118px); }
+    .site-bar .brand { order: 0; } .site-bar .brand { --logo: clamp(80px, 23vw, 118px); }
     .site-bar .header-actions { order: 1; flex: 1 1 0; min-width: 0; justify-content: space-between; gap: 2px; margin-inline-start: clamp(2px, 2vw, 14px); }
     .site-bar .site-nav { order: 2; }
     .header-actions .menu-toggle, .header-actions .theme-toggle { min-width: 36px; min-height: 36px; width: 36px; height: 36px; }
@@ -1097,22 +1090,13 @@ body { padding-bottom: var(--dock); }
     .header-actions .locale { min-width: 28px; min-height: 36px; }
     .header-actions .nav-contact { min-height: 36px; padding: 0 9px; font-size: .8rem; }
 }
-/* the shield looks like a war shield: steel rim with rivets, plates in relief, a little grain in the metal */
-.shield-turn .layer-ring { fill: color-mix(in srgb, var(--tone) 62%, #18202b); stroke: #0d1218; stroke-width: 1.2; }
-.shield-turn a:hover .layer-ring, .shield-turn a:focus-visible .layer-ring { fill: color-mix(in srgb, var(--tone) 82%, #18202b); }
-.layers:has(.layer[data-layer="0"]:hover) .shield-turn .layer-ring[data-layer="0"], .layers:has(.layer[data-layer="1"]:hover) .shield-turn .layer-ring[data-layer="1"], .layers:has(.layer[data-layer="2"]:hover) .shield-turn .layer-ring[data-layer="2"] { fill: color-mix(in srgb, var(--tone) 82%, #18202b); }
-.shield-turn .layers-shield text { fill: #fff; paint-order: stroke; stroke: #0b1016cc; stroke-width: 2.4px; stroke-linejoin: round; }
-.shield-slice path, [data-theme="light"] .shield-slice path { fill: #48525f; stroke: #9aa5b2; stroke-width: 2; }
 .lesson-door { display: grid; gap: 4px; margin: 10px 16px; padding: 14px 16px; border: 1px solid var(--control-border); border-radius: 12px; background: var(--raised); color: var(--text); text-decoration: none; }
 .lesson-door:hover, .lesson-door:focus-visible { border-color: var(--cat, var(--accent)); }
 .lesson-door b { font: 800 1.05rem var(--heading); } .lesson-door span { font-size: .9rem; } .lesson-door em { font-style: normal; font-weight: 700; font-size: .86rem; color: var(--accent); }
 .lesson-back { margin-block: 14px 0; font-weight: 700; }
-/* the three words follow the curve of the shield and are cut in relief in the metal */
-.shield-turn .layers-shield text { fill: #f3ead2; stroke: #1a1208; stroke-width: .5px; paint-order: stroke; font: 800 13.5px var(--heading); letter-spacing: .14em; text-anchor: middle; }
-.shield-turn .layers-shield .layer-heart { font-size: 17px; letter-spacing: .12em; }
-[dir="rtl"] .shield-turn .layers-shield text { letter-spacing: 0; font-size: 15px; } [dir="rtl"] .shield-turn .layers-shield .layer-heart { font-size: 19px; }
 @media (max-width: 640px) {
-    .site-bar .brand img { width: clamp(70px, 21vw, 112px); }
+    .site-bar .brand { --logo: clamp(70px, 21vw, 112px); }
+    [dir="rtl"] .site-bar .brand { --logo: clamp(60px, 17.5vw, 112px); }
     .header-actions .menu-toggle, .header-actions .theme-toggle { min-width: 33px; min-height: 33px; width: 33px; height: 33px; }
     .header-actions .locale { min-width: 24px; }
     .header-actions .nav-contact { padding: 0 7px; }
