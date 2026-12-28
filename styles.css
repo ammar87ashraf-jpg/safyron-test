@@ -1149,3 +1149,10 @@ html.pv-mini.pv-mini-off:not(.pv-open) .pv-reopen { display: grid; place-items: 
 .news-bar .page-go { width: 34px; border-inline-start: 1px solid var(--line); }
 .news-bar .page-go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 [dir="rtl"] .news-bar .page-go svg { transform: scaleX(-1); }
+
+/* the words of the film are written on the picture, like subtitles, a few at a time */
+.pv-dock .pv-line { position: absolute; z-index: 1; inset-inline: 0; bottom: 30px; width: fit-content; max-width: 88%; min-height: 0; margin: 0 auto; padding: 4px 12px; border-radius: 8px; color: #fff; background: #050b16b8; font-size: clamp(.78rem, 1.55vw, 1.2rem); font-weight: 600; line-height: 1.4; text-align: center; opacity: 1; pointer-events: none; }
+.pv-dock .pv-line:empty { display: none; }
+.pv-dock .pv-line .said { color: #ffb36b; }
+.pv-open .pv-dock .pv-line { bottom: 44px; font-size: clamp(.9rem, 2vw, 1.5rem); }
+html.pv-mini:not(.pv-open) .pv-line { display: none; }
