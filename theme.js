@@ -17,7 +17,8 @@
     }
 
     function applyTheme() {
-        const theme = preference || (system.matches ? 'dark' : 'light');
+        // a first visit opens in the light mode; the dark one is the visitor's choice, kept for the next visits
+        const theme = preference || 'light';
         const changed = root.dataset.theme !== theme;
         root.dataset.theme = theme;
         themeColor.setAttribute('content', colors[theme]);
